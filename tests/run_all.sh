@@ -8,11 +8,11 @@ run() { name="$1"; shift; printf "%-34s" "$name"; out=$("$@" 2>&1); code=$?
         echo "$(echo "$out" | grep -E 'checks passed|problems|could not reach|bugs were caught|continuous run|could not finish' | tail -1 | cut -c1-110)  => $([ $code -eq 0 ] && echo PASS || echo FAIL)"
         [ $code -eq 0 ] || { status=1; echo "$out" | grep -E 'FAIL|FAILED|MISSED' | head -10; }; }
 echo "=== Python version ==="
-run "scenarios (170+ checks)"         python3 tests/scenarios.py mario_game
-run "static_levels (all 50 levels)"   python3 tests/static_levels.py mario_game
-run "bot_levels (terrain)"            python3 tests/bot_levels.py mario_game
-[ "${1:-}" = "quick" ] || run "full_playthrough (level 1 -> end)" python3 tests/full_playthrough.py mario_game
-run "python mutation check"           python3 tests/py_mutation_check.py mario_game
+run "scenarios (170+ checks)"         python3 tests/scenarios.py pixel_quest
+run "static_levels (all 50 levels)"   python3 tests/static_levels.py pixel_quest
+run "bot_levels (terrain)"            python3 tests/bot_levels.py pixel_quest
+[ "${1:-}" = "quick" ] || run "full_playthrough (level 1 -> end)" python3 tests/full_playthrough.py pixel_quest
+run "python mutation check"           python3 tests/py_mutation_check.py pixel_quest
 echo "=== Browser version (index.html) ==="
 run "web_tests (headless game logic)" node tests/web_tests.js index.html
 if [ "${1:-}" != "quick" ]; then

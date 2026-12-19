@@ -23,7 +23,7 @@ Two kinds of run are made:
 
 The continuous run only happens when the whole range (1 to 50) is tested.
 
-Usage:  python full_playthrough.py <path to the mario_game source folder> [first_level [last_level]]
+Usage:  python full_playthrough.py <path to the pixel_quest source folder> [first_level [last_level]]
 Exit code: 0 when everything passed, 1 when any level (or the continuous run) failed.
 """
 import math

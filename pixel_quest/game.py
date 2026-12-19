@@ -42,7 +42,7 @@ class Game:
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode((Config.screen_width, Config.screen_height))
-        pygame.display.set_caption("Super Mario Bros – Made by Mehrsam")
+        pygame.display.set_caption("Pixel Quest – Made by Mehrsam")
         self.clock = pygame.time.Clock()
         self.font_extra_large = pygame.font.Font(None, 90)
         self.font_large = pygame.font.Font(None, 64)
@@ -127,7 +127,7 @@ class Game:
 
     @staticmethod
     def _make_companions(chapter, start_x):
-        """Luigi and the Princess join from chapter 2, Yoshi from chapter 3 (index = chapter - 1)."""
+        """Rex and the Imani join from chapter 2, Juno from chapter 3 (index = chapter - 1)."""
         luigi_offset, princess_offset, yoshi_offset = Config.companion_start_offsets
         team = []
         if chapter >= 1:
@@ -190,7 +190,7 @@ class Game:
         )
 
     def _respawn(self):
-        """Put Mario (and his team) back at the last checkpoint, or at the start of the level."""
+        """Put Nova (and his team) back at the last checkpoint, or at the start of the level."""
         respawn_x = self.checkpoint_x if self.checkpoint_x else Config.player_start_x
         mario = self.mario
         mario.rect.x = respawn_x
@@ -423,7 +423,7 @@ class Game:
             self._cycle_character()
 
     def _cycle_character(self):
-        """T cycles through the characters Mario has unlocked (Mario + companions)."""
+        """T cycles through the characters Nova has unlocked (Nova + companions)."""
         unlocked = ["mario"] + [companion.kind for companion in self.companions]
         if len(unlocked) < 2:
             return
@@ -577,7 +577,7 @@ class Game:
 
     # ----- Lucky blocks and checkpoints -----
     def _update_lucky_blocks(self):
-        """A Lucky Block is an item, not a wall: Mario can walk or jump straight into it. The first touch gives a
+        """A Lucky Block is an item, not a wall: Nova can walk or jump straight into it. The first touch gives a
         timed power-up (3 seconds) and the block DISAPPEARS (after a short coin-pop animation)."""
         blocks = self.level[4]
         for lucky_block in blocks:
@@ -640,13 +640,13 @@ class Game:
             self.camera.shake(shake)
 
     def _punch_area(self, size):
-        """The rectangle in front of Mario that a punch hits."""
+        """The rectangle in front of Nova that a punch hits."""
         width, height = size
         left = self.mario.rect.centerx + (0 if self.mario.facing > 0 else -width)
         return pygame.Rect(left, self.mario.rect.y + Config.punch_y_offset, width, height)
 
     def _crush_reaches(self, enemy):
-        """CRUSH hits only enemies that are really NEAR Mario: close horizontally AND close vertically
+        """CRUSH hits only enemies that are really NEAR Nova: close horizontally AND close vertically
         (centre to centre). The same test is used when the power starts and for as long as it lasts."""
         mario_rect, enemy_rect = self.mario.rect, enemy.rect
         return (abs(enemy_rect.centerx - mario_rect.centerx) < Config.crush_power_range
@@ -665,13 +665,13 @@ class Game:
         return False
 
     def _is_stomp(self, target_rect, tolerance):
-        """True when Mario is falling and was above the target's top edge on the previous frame."""
+        """True when Nova is falling and was above the target's top edge on the previous frame."""
         mario = self.mario
         came_from_above = mario.rect.bottom - mario.velocity_y <= target_rect.top + tolerance
         return mario.velocity_y > 0 and came_from_above
 
     def _mario_touches_enemy(self, enemy):
-        """Returns True if Mario lost a life."""
+        """Returns True if Nova lost a life."""
         mario = self.mario
         if not mario.rect.colliderect(enemy.rect):
             return False
@@ -681,14 +681,14 @@ class Game:
             mario.jump_held = False
             return False
         if mario.invincibility_timer == 0:
-            self._lose_life()
+            return self._hurt(50)
             return True
         return False
 
     # ----- Pipes -----
     def _update_pipes(self):
         """Pipes are solid. With Config.pipe_top_kills on, standing on the middle of the top kills
-        Mario; the overhanging edge of the lip is not solid, so touching it does nothing."""
+        Nova; the overhanging edge of the lip is not solid, so touching it does nothing."""
         mario = self.mario
         for pipe in self.level[2]:
             self._push_out_of_pipe(pipe)
@@ -702,7 +702,7 @@ class Game:
         return False
 
     def _push_out_of_pipe(self, pipe):
-        """Safety net: normal movement already stops Mario at the pipe wall, but if he ever ends
+        """Safety net: normal movement already stops Nova at the pipe wall, but if he ever ends
         up overlapping the pipe body, move him out on the nearer side."""
         mario = self.mario
         if not mario.rect.colliderect(pipe.shaft):
@@ -756,7 +756,7 @@ class Game:
         return False
 
     def _boss_hits_mario(self, shake):
-        """The HTML game's rule: in a boss fight Mario has Config.boss_hit_limit (10) hearts. Every hit takes one heart and
+        """The HTML game's rule: in a boss fight Nova has Config.boss_hit_limit (10) hearts. Every hit takes one heart and
         gives a second of protection; only the last heart costs a life. Returns True when that hit cost a life."""
         mario = self.mario
         mario.boss_hits += 1
@@ -790,7 +790,7 @@ class Game:
             self.camera.shake(Config.shake_boss_hit)
 
     def _mario_touches_boss(self, boss):
-        """Returns True if Mario lost a life. A defeated boss never costs one."""
+        """Returns True if Nova lost a life. A defeated boss never costs one."""
         mario = self.mario
         if not boss.alive or not mario.rect.colliderect(boss.rect):
             return False
@@ -857,21 +857,12 @@ class Game:
             if screen_x + platform.w < 0 or screen_x > Config.screen_width:
                 continue
             if platform.h >= 50:
-                draw_rect(self.screen, dark_brown, screen_x, platform.y, platform.w, platform.h)
-                draw_rect(self.screen, green, screen_x, platform.y, platform.w, 10)
-                pygame.draw.rect(self.screen, dark_green, (screen_x, platform.y, platform.w, 10), 1)
-                for column_x in range(0, platform.w, 32):
-                    pygame.draw.line(
-                        self.screen,
-                        brown,
-                        (screen_x + column_x, platform.y + 10),
-                        (screen_x + column_x, platform.y + platform.h),
-                        1,
-                    )
-                for row_y in range(platform.y + 22, platform.y + platform.h, 16):
-                    pygame.draw.line(
-                        self.screen, brown, (screen_x, row_y), (screen_x + platform.w, row_y), 1
-                    )
+                draw_rect(self.screen, (23, 20, 48), screen_x, platform.y, platform.w, Config.screen_height - platform.y)
+                draw_rect(self.screen, (57, 230, 208), screen_x, platform.y, platform.w, 5)
+                for window_y in range(platform.y + 14, Config.screen_height, 18):
+                    for window_x in range(14, platform.w - 16, 28):
+                        color = (255, 209, 102) if (window_x + window_y) % 3 == 0 else (45, 40, 82)
+                        draw_rect(self.screen, color, screen_x + window_x, window_y, 12, 8)
             else:
                 draw_rect(self.screen, green, screen_x, platform.y, platform.w, platform.h)
                 draw_rect(
@@ -900,18 +891,7 @@ class Game:
                 companion.draw(self.screen, camera_x)
         goal_screen_x = goal.x - camera_x
         if -60 < goal_screen_x < Config.screen_width + 60:
-            draw_rect(self.screen, (200, 200, 0), goal_screen_x, goal.y, goal.w, goal.h)
-            draw_rect(self.screen, yellow, goal_screen_x + 2, goal.y + 2, goal.w - 4, goal.h - 4)
-            draw_rect(self.screen, black, goal_screen_x + 15, goal.y, 5, goal.h + 20)
-            pygame.draw.polygon(
-                self.screen,
-                red,
-                [
-                    (goal_screen_x + 20, goal.y),
-                    (goal_screen_x + 44, goal.y + 12),
-                    (goal_screen_x + 20, goal.y + 24),
-                ],
-            )
+            self._draw_goal_car(self.screen, goal_screen_x, goal)
 
     def _draw_hud(self):
         for index in range(self.mario.lives):
@@ -938,7 +918,7 @@ class Game:
             )
         if self.companions:
             team = self.font_extra_small.render(
-                "TEAM: " + ", ".join(companion.appearance.title() for companion in self.companions),
+                "TEAM: " + ", ".join({"Luigi":"Eli","Princess":"Imani","Yoshi":"Rex"}.get(companion.appearance.title(), companion.appearance.title()) for companion in self.companions),
                 True,
                 light_green,
             )
@@ -948,11 +928,11 @@ class Game:
             self.screen.blit(dash_text, (Config.screen_width // 2 - dash_text.get_width() // 2, 50))
         platforms, enemies, pipes, checkpoints, lucky_blocks, boss, goal = self.level
         if boss and boss.alive:
-            boss_text = self.font_medium.render("BOSS! JUMP ON HEAD!", True, red)
+            boss_text = self.font_medium.render("BOSS! SHOOT (X) OR KNIFE (Z)!", True, red)
             self.screen.blit(boss_text, boss_text.get_rect(center=(Config.screen_width // 2, 28)))
             hearts_left = Config.boss_hit_limit - self.mario.boss_hits
             first_x = Config.screen_width // 2 - (Config.boss_hit_limit - 1) * 17 // 2
-            row_y = Config.screen_height - 38
+            row_y = 140
             for index in range(Config.boss_hit_limit):
                 full = index < hearts_left
                 beat = self.heart_beat if index == hearts_left - 1 else 0.0
@@ -1073,8 +1053,8 @@ class Game:
             self.screen.fill(sky)
         draw_rect(self.screen, dark_brown, 0, 548, Config.screen_width, 52)
         draw_rect(self.screen, green, 0, 548, Config.screen_width, 10)
-        title_shadow = self.font_extra_large.render("SUPER MARIO BROS", True, dark_red)
-        title_text = self.font_extra_large.render("SUPER MARIO BROS", True, red)
+        title_shadow = self.font_extra_large.render("PIXEL QUEST", True, dark_red)
+        title_text = self.font_extra_large.render("PIXEL QUEST", True, red)
         self.screen.blit(
             title_shadow, title_shadow.get_rect(center=(Config.screen_width // 2 + 3, 143))
         )
@@ -1204,7 +1184,7 @@ class Game:
                     abs(math.sin(timer * 0.06 + index * 0.5)),
                 )
             title_text = self.font_large.render("Happily ever after!", True, gold)
-            subtitle_text = self.font_small.render("Mario married the princess!", True, white)
+            subtitle_text = self.font_small.render("Nova married the princess!", True, white)
             self.screen.blit(
                 title_text, title_text.get_rect(center=(Config.screen_width // 2, 160))
             )
@@ -1234,7 +1214,7 @@ class Game:
                 subtitle_text, subtitle_text.get_rect(center=(Config.screen_width // 2, 340))
             )
         made_by_text = self.font_small.render(
-            "Super Mario Bros – Made by Mehrsam – 50 levels!", True, gold
+            "Pixel Quest – Made by Mehrsam – 50 levels!", True, gold
         )
         self.screen.blit(
             made_by_text, made_by_text.get_rect(center=(Config.screen_width // 2, 400))

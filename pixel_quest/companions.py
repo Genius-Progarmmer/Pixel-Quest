@@ -1,4 +1,4 @@
-"""AI followers (Luigi, Princess, Yoshi) that trail behind Mario."""
+"""AI followers (Rex, Imani, Juno) that trail behind Nova."""
 import math
 import pygame
 from settings import Config
@@ -8,7 +8,7 @@ from player import Mario
 
 
 class Companion:
-    """AI follower matching the HTML game's Luigi/Princess/Yoshi team."""
+    """AI follower matching the HTML game's Rex/Imani/Juno team."""
     def __init__(self, x, y, kind, offset):
         self.rect=pygame.Rect(x,y,32,38)
         self.velocity_x=0.0; self.velocity_y=0.0; self.subpixel_x=0.0; self.subpixel_y=0.0
@@ -112,7 +112,7 @@ class Companion:
             draw_princess(screen,x,y-PRINCESS_SINK,self.frame)
 
     def _draw_as_mario(self, screen, x, y):
-        """Mario's sprite is drawn by Mario itself, so a stand-in Mario (never updated, only drawn) is used."""
+        """Nova's sprite is drawn by Nova itself, so a stand-in Nova (never updated, only drawn) is used."""
         if self._mario_sprite is None:
             self._mario_sprite=Mario(0,0)
         sprite=self._mario_sprite

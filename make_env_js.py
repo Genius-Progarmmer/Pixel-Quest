@@ -8,7 +8,7 @@ That is fine for debugging on your own computer. NEVER upload env.js to a public
 """
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "mario_game"))
+sys.path.insert(0, os.path.join(HERE, "pixel_quest"))
 from debug_mode import read_env_file
 
 password = read_env_file(os.path.join(HERE, ".env")).get("DEBUG_PASSWORD", "")

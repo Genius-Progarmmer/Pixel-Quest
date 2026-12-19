@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-fullscreen">
 <meta name="theme-color" content="#000000">
-<title>Super Mario Bros – Made by Mehrsam</title>
+<title>Pixel Quest – Made by Mehrsam</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -124,10 +124,10 @@ html.touch #touchui{display:block}
   <div id="wrap">
     <canvas id="c"></canvas>
     <div id="overlay">
-      <div class="ov-title">SUPER MARIO BROS</div>
+      <div class="ov-title">PIXEL QUEST</div>
       <div class="ov-sub">Made by Mehrsam · 50 Levels · 5 Chapters</div>
       <button class="btn" id="btnNew">▶ NEW GAME</button>
-      <button class="btn g" id="btnCont" style="display:none">↺ CONTINUE</button>
+      <button class="btn g" id="btnCont" style="display:none">📂 LOAD GAME</button>
       <button class="btn" id="btnDebug" style="display:none;background:#5a2d91;border-bottom-color:#2b1250;border-right-color:#2b1250">🛠 DEBUG</button>
       <div class="ov-sub" id="menuHint">↑ ↓ choose · ENTER / SPACE select</div>
     </div>
@@ -172,7 +172,7 @@ html.touch #touchui{display:block}
       <div class="sb-section">
         <div class="sb-title">BOSS FIGHT</div>
         <div class="sb-line">Z = PUNCH the boss</div>
-        <div class="sb-line">Or JUMP on its head!</div>
+        <div class="sb-line">Or SHOOT it (X). Jumping does not kill.</div>
         <div class="sb-line" id="sbBossHits">10 hits = lose a life</div>
         <div class="sb-line">Dodge its punches!</div>
       </div>
@@ -413,7 +413,7 @@ function validateSave(d){                // a clean copy of the save, or null wh
   return{lv:d.lv,lives:d.lives,cp,um:Math.max(um,d.lv),pw,pt};
 }
 function lg(){try{return validateSave(JSON.parse(localStorage.getItem(SAVE_KEY)));}catch{return null;}}
-const hs=()=>!!lg();                      // Continue is shown only for a save that is healthy
+const hs=()=>!!lg()||!!(window.__slotsAny&&window.__slotsAny());                      // Continue is shown only for a save that is healthy
 // Returns true only when the save is really gone.
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);return localStorage.getItem(SAVE_KEY)===null;}catch{return false;}}
 // reset=true: a brand-new game, the old save (and its "furthest level") is thrown away.
@@ -1176,11 +1176,9 @@ class Player{
       const pct=Math.min(1,(18-this.punchT)/5);
       const px3=fr2?x+32+~~(pct*28):x-~~(pct*28)-10;
       const py3=y+14;
-      ctx.fillStyle=({luigi:'#28a028',princess:'#e890be',yoshi:'#2fae4e'})[this.activeChar]||'#e82020';
-      ctx.beginPath();ctx.roundRect(fr2?x+28:x-8,py3,~~(pct*32)+8,10,4);ctx.fill();
-      ctx.fillStyle='#ffd5a0';ctx.beginPath();ctx.arc(px3,py3+5,8,0,Math.PI*2);ctx.fill();
-      
-      if(this.punchT<14){ctx.save();ctx.globalAlpha=.7;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px3,py3+5,12+~~(14-this.punchT),0,Math.PI*2);ctx.fill();ctx.restore();}
+      const hx=fr2?x+30+pct*12:x+2-pct*12,d=this.facing;
+      fr('#2b3358',hx-4,py3+2,9,7);ctx.fillStyle='#e8fdff';ctx.beginPath();ctx.moveTo(hx+d*4,py3+2);ctx.lineTo(hx+d*26,py3+1);ctx.lineTo(hx+d*4,py3+8);ctx.fill();
+      ctx.strokeStyle='rgba(220,255,255,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x+16,py3,30,d===1?-1.2:Math.PI-.6,d===1?.6:Math.PI+1.2);ctx.stroke();
     }
     
     ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(x+16,this.rect.y+this.rect.h+3,14,4,0,0,Math.PI*2);ctx.fill();
@@ -1640,8 +1638,8 @@ function showMenu(){
   paintMenu();
 }
 function hideMenu(){overlay.style.display='none';}
-function menuNew(){btnNew.blur();hideMenu();newGame();}
-function menuCont(){btnCont.blur();const d=lg();if(d){hideMenu();contGame(d);}else{btnCont.style.display='none';paintMenu();}}
+function menuNew(){btnNew.blur();hideMenu();window.__openSlots('new');}
+function menuCont(){btnCont.blur();hideMenu();window.__openSlots('load');}
 btnNew.addEventListener('click',menuNew);
 btnCont.addEventListener('click',menuCont);
 // ================= DEBUG MODE =================
@@ -1996,14 +1994,14 @@ function update(){
       
       if(mario.punchRect&&ov(mario.punchRect,e.rect)){e.squish=20;e.alive=false;spawnP(e.rect.x+16,e.rect.y,'#ffaa00',8,5);mario.punchRect=null;continue;}
       if(ov(mario.rect,e.rect)){
-        const stomp=mario.vy>0&&mario.rect.y+mario.rect.h-mario.vy<=e.rect.y+8;
+        const stomp=false;
         if(stomp){e.squish=20;e.alive=false;mario.vy=-10;mario.jheld=false;spawnP(e.rect.x+16,e.rect.y,'#dc1e1e',7,4);shake=3;}
-        else if(mario.inv===0){loseLife();return;}
+        else if(mario.inv===0){if(hurtHero(50))return;}
       }
       if(e.alive){
         for(const c of companions){
           if(ov(c.rect,e.rect)){
-            const cStomp=c.vy>0&&c.rect.y+c.rect.h-c.vy<=e.rect.y+8;
+            const cStomp=false;
             if(cStomp){e.squish=20;e.alive=false;c.vy=-10;spawnP(e.rect.x+16,e.rect.y,'#dc1e1e',7,4);shake=2;break;}
           }
         }
@@ -2024,7 +2022,7 @@ function update(){
       if(mario.punchRect&&ov(mario.punchRect,b.rect)){mario.punchRect=null;hurtBoss(b,'PUNCH!');}
       let stomped=false;
       if(b.alive&&ov(mario.rect,b.rect)){
-        stomped=mario.vy>0&&mario.rect.y+mario.rect.h-mario.vy<=b.rect.y+12;
+        stomped=false;
         if(stomped){
           mario.vy=-20;mario.jheld=false;shake=4;spawnP(b.rect.x+40,b.rect.y+10,'#ffffff',8,3);
           if(b.hurt===0)hurtBoss(b,'STOMP!');
@@ -2061,14 +2059,14 @@ function drawBg(cx,ch){
   else{ctx.fillStyle='#5c94fc';ctx.fillRect(0,topY,vw,vh);}
 }
 function drawScene(cx,ch){
-  const gCol=ch===3?'#aa2200':ch===4?'#440088':'#507828';
-  const dCol=ch===3?'#660000':ch===4?'#220044':ch===2?'#000820':'#3c5a1e';
+  const gCol=ch===3?'#aa2200':ch===4?'#440088':'#4a5273';
+  const dCol=ch===3?'#ff8a3d':ch===4?'#c46bff':'#39e6d0';
   for(const p of level.platforms){
     const sx=p.x-cx;if(sx+p.w<0||sx>GW/curZoom)continue;
     if(p.h>=50){
       for(let bx=0;bx<p.w;bx+=TILE){
         fr(gCol,sx+bx,p.y,TILE,10);fr(dCol,sx+bx,p.y,TILE,3);
-        const c2=(~~(bx/TILE))%2===0?'#502805':'#7a3c10';fr(c2,sx+bx,p.y+10,TILE,p.h-10);
+        const c2=(~~(bx/TILE))%2===0?'#1e1b33':'#27233f';fr(c2,sx+bx,p.y+10,TILE,p.h-10);
         ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=1;ctx.strokeRect(sx+bx,p.y,TILE,p.h);
       }
       
@@ -2129,14 +2127,14 @@ function drawHUD(){
   if(b&&b.alive){
     
     const heartsLeft=BOSS_HIT_LIMIT-mario.bossHits;
-    const hsz=8,hgap=17,hy2=GH-38,hx0=GW/2-((BOSS_HIT_LIMIT-1)*hgap)/2;
+    const hsz=8,hgap=17,hy2=140,hx0=GW/2-((BOSS_HIT_LIMIT-1)*hgap)/2;
     for(let i=0;i<BOSS_HIT_LIMIT;i++){
       const hx=hx0+i*hgap;
       if(i<heartsLeft) drawHrt(hx,hy2,hsz,'#dc1e1e', i===heartsLeft-1?hb:0);
       else drawHrt(hx,hy2,hsz,'#3a1010');
     }
     txt('YOUR HEARTS',GW/2,hy2-14,8,'#ff4444');
-    txt('BOSS! PUNCH him (Z) or STOMP his head',GW/2,28,9,'#ff2222','center','#600');
+    txt('BOSS! SHOOT him (X) or use the KNIFE (Z)',GW/2,28,9,'#ff2222','center','#600');
     txt('Z = PUNCH',GW/2,46,10,'#ffd700');
   }else{
     
@@ -2193,7 +2191,7 @@ function drawPause(){
 function drawMenu(){
   const ch=chapterOf(curLv);drawBg(0,ch);
   fr('rgba(0,0,0,.55)',0,0,GW,GH);
-  txt('SUPER MARIO BROS',GW/2,110,36,'#dc1e1e','center','#600');
+  txt('PIXEL QUEST',GW/2,110,36,'#dc1e1e','center','#600');
   txt('Made by Mehrsam',GW/2,154,14,'#ffd700');
   txt(CHAPS[ch].name,GW/2,178,9,'#aaffff');
 }
@@ -2242,5 +2240,718 @@ function loop(ts){
 for(let i=0;i<5;i++)makeBg(i);
 updSB();showMenu();requestAnimationFrame(loop);
 </script>
+<script>
+/* CYBER THEME: looks + gun + knife. Game rules, saves and debug mode are the original code. */
+function human(x,y,h,f,fr_,o){
+  const s=fr_===1?5:-5;ctx.save();ctx.translate(x+16,y+h);ctx.scale(f===-1?-1:1,h/40);
+  fr('#2b3358',-8+s/2,-13,7,11);fr('#39436e',2-s/2,-13,7,11);
+  fr(o.trim,-9+s/2,-3,10,3);fr(o.trim,1-s/2,-3,10,3);
+  fr(o.coat,-10,-28,20,17);fr(o.trim,-10,-16,20,2);
+  fc(o.skin||'#e8b38f',1,-34,7);fr(o.hair,-8,-42,16,6);fr(o.hair,-8,-38,4,o.long?14:5);
+  fr('#39e6d0',2,-36,8,3);fr(o.coat,-2,-26,7,13);fr('#e8b38f',-1,-14,5,4);
+  ctx.restore();
+}
+function heroFx(x,y,power,dashing){if(power||dashing)drawHeroFX(x,y,power,dashing);}
+drawMario=function(x,y,f,w,power,dashing,idle,sq,ch,who){
+  if(who==='luigi')return drawLuigi(x,y,f,w,power,dashing);
+  human(x,y,40,f,w,{coat:'#ff7a2f',hair:'#241a30',trim:'#ffd166',long:1});heroFx(x,y,power,dashing);
+};
+drawLuigi=function(x,y,f,w,power,dashing){human(x,y,40,f,w,{coat:'#1fa58c',hair:'#111',trim:'#e8f6ff',skin:'#a9714b'});heroFx(x,y,power,dashing);};
+drawPrincess=function(x,y,f,w,bob=0){human(x,y+bob,48,f,w,{coat:'#8b5cf6',hair:'#cfd6e6',trim:'#ff4f8b',skin:'#8d5a3c',long:1});};
+drawYoshi=function(x,y,f,w){human(x,y,38,f,w,{coat:'#ffd60a',hair:'#d92d5b',trim:'#39e6d0'});};
+
+drawBowser=function(x,y,hp,maxHp,t,variant,hurt,dir,atk){
+  const cyber=variant==='skeleton'||variant==='undead',coat=hurt%8>3?'#fff':cyber?'#3a0d52':'#1c1a28';
+  const s=t%30<15?5:-5;ctx.save();ctx.translate(x+40,y+72);ctx.scale(dir===1?1:-1,1);
+  fr('#39436e',-20+s/2,-26,15,24);fr('#2b3358',5-s/2,-26,15,24);fr('#ff4f8b',-22+s/2,-5,19,5);fr('#ff4f8b',3-s/2,-5,19,5);
+  fr(coat,-24,-56,48,34);fr('#8b1e45',-24,-34,48,5);
+  fc('#c98f6b',2,-62,12);fr('#e8e8f0',-12,-76,27,8);fr('#ff2244',4,-65,12,4);
+  fr('#59627a',-30,-66,34,14);fr('#ff2244',2,-63,9,8);   /* missile launcher */
+  if(cyber){fr('#9ff6ff',-24,-50,48,3);fr('#9ff6ff',-6,-56,4,22);}
+  const r=atk>0?30:0;fr(coat,8,-46,14+r,11);fr('#aab4d0',20+r,-48,14,14);
+  ctx.restore();
+};
+
+Mush.prototype.draw=function(cx,ch=0){
+  const x=this.rect.x-cx,y=this.rect.y;
+  if(this.squish>0){   /* fallen, stays in a pool */
+    ctx.fillStyle='#8f0f2c';ctx.beginPath();ctx.ellipse(x+17,y+31,22,4,0,0,Math.PI*2);ctx.fill();
+    fr(CHAP_COLOR[ch],x+8,y+23,18,8);fc('#e8b38f',x+31,y+27,5);fr('#2b3358',x-4,y+25,13,6);
+    if(this.cut)fr('#c4163a',x+25,y+23,3,9);return;
+  }
+  human(x+1,y,34,this.dir||1,this._t%20<10?0:1,{coat:'#6c7689',hair:'#3b4152',trim:CHAP_COLOR[ch]});
+  fr('#20242f',x+10,y+4,15,9);fr('#ff3355',x+13,y+6,10,3);   /* scrap mask */
+  const hp=this.hp??100;fr('#000',x+2,y-8,30,4);fr('#ff3355',x+2,y-8,hp*.3,4);
+};
+
+Pipe.prototype.draw=function(cx){   /* power generator, same size and collision as before */
+  const x=this.wx-cx,y=this.wy,p=Date.now()%600<300;
+  fr('#2f3654',x,y+18,52,62);fr('#171a2b',x+8,y+28,36,44);
+  for(let i=0;i<4;i++)fr(p===(i%2===0)?'#39e6d0':'#1b7d76',x+12,y+32+i*10,28,4);
+  fr('#59627a',x-8,y,68,18);fr('#ffd166',x-8,y,68,4);for(let i=0;i<5;i++)fr('#171a2b',x-4+i*14,y+8,7,6);
+};
+CP.prototype.draw=function(cx){   /* street kiosk */
+  const x=this.wx-cx,y=GY-72,c=this.on?'#39e6d0':'#ff4f8b';
+  fr('#3b4266',x-8,y+22,28,50);fr(c,x-4,y+28,20,18);fr('#59627a',x-12,y+16,36,6);
+  txt(this.on?'SAVED':'SAVE',x+6,y+8,8,c);
+};
+function cityCar(x,y,c){
+  fr(c,x-30,y-24,66,16);fr(c,x-14,y-38,34,14);fr('#9ff6ff',x-9,y-35,24,10);fr('#fff3a0',x+32,y-20,6,5);
+  fc('#111',x-18,y-7,8);fc('#111',x+22,y-7,8);fc('#39e6d0',x-18,y-7,3);fc('#39e6d0',x+22,y-7,3);
+}
+drawGoalFlag=function(gx){cityCar(gx+20,GY,'#d92d5b');txt('RIDE',gx+22,GY-48,8,'#ffd700');};
+drawPortal=function(gx,gy,color){cityCar(gx+20,GY,color);txt('RIDE',gx+22,GY-48,8,color);};
+
+makeBg=function(ch){
+  if(bgC[ch])return;
+  const c=document.createElement('canvas');c.width=LW;c.height=GH;const b=c.getContext('2d');bgC[ch]=c;
+  const P=[['#1b1446','#7a2a78','#39e6d0'],['#2a1620','#c4602f','#ffd166'],['#02030f','#173a6b','#7db4ff'],['#20070a','#9c2a1e','#ff8a3d'],['#0a0016','#3b1466','#c46bff']][ch];
+  const g=b.createLinearGradient(0,0,0,GH);g.addColorStop(0,P[0]);g.addColorStop(1,P[1]);b.fillStyle=g;b.fillRect(0,0,LW,GH);
+  const r=rng(77+ch),box=(col,x,y,w,h)=>{b.fillStyle=col;b.fillRect(x,y,w,h);};
+  for(let i=0;i<150;i++)box('rgba(255,255,255,.5)',r.i(0,LW),r.i(0,220),2,2);
+  for(const [col,step,lo,hi] of [['#241d45',110,180,360],['#130f26',150,80,240]])
+    for(let x=0;x<LW;x+=step){
+      const h=r.i(lo,hi),w=r.i(70,step-15),top=GY-h;box(col,x,top,w,GH-top);box(col,x+w/2,top-22,3,22);
+      for(let wy=top+12;wy<GY-20;wy+=22)for(let wx=x+10;wx<x+w-14;wx+=20)if(r()<.28)box(r()<.8?P[2]:'#ff4f8b',wx,wy,8,5);
+    }
+  for(let x=200;x<LW;x+=520){const y=r.i(70,200);box('#aab4d0',x,y,46,10);box(P[2],x+4,y+10,38,3);}  /* flying cars */
+};
+for(let i=0;i<5;i++){bgC[i]=null;makeBg(i);}
+
+[['Neon Market',"A signal has taken Eli. Nova goes after Director Crane."],['Crane Towers',"Crane escapes. Rex joins. They find Imani locked in the tower."],['Sky Orbit',"The signal now comes from orbit. Juno joins the team."],['Rust Furnace',"Crane fights from the furnace district, and comes back as a cyborg."],['Dead Network',"Final chapter. Shut the signal down for good."]]
+.forEach((v,i)=>{CHAPS[i].name=v[0];CHAPS[i].story=v[1];});
+
+/* GUN (X key) and KNIFE (Z key): enemies have 100 HP, a shot takes 30, the knife takes 100 */
+let shots=[],gunCd=0;
+function shoot(){if(STATE!=='playing'||pipeDying||gunCd>0)return;gunCd=15;shots.push({x:mario.rect.x+16+mario.facing*18,y:mario.rect.y+18,w:12,h:4,vx:13*mario.facing,life:40,lv:level});}
+addEventListener('keydown',e=>{if(e.code==='KeyX'&&!e.repeat)shoot();});
+const baseUpdate=update;
+update=function(){
+  const punch=STATE==='playing'&&mario.punchRect;
+  if(punch)for(const e of level.enemies)if(e.alive&&ov(punch,e.rect)){e.cut=true;spawnBlood(e.rect.x+16,e.rect.y+10);}
+  baseUpdate();
+  if(STATE!=='playing')return;
+  if(gunCd>0)gunCd--;
+  shots=shots.filter(s=>{
+    if(s.lv!==level||s.life--<=0)return false;
+    s.x+=s.vx;
+    if(level.solids.some(p=>ov(s,p)))return false;
+    const e=level.enemies.find(e=>e.alive&&ov(s,e.rect));
+    if(e){e.hp=(e.hp??100)-(s.dmg||30);spawnBlood(s.x,s.y);if(e.hp<=0){e.alive=false;e.squish=600;}return false;}
+    const b=level.boss;if(b&&b.alive&&ov(s,b.rect)){hurtBoss(b,'SHOT!');if(s.dmg&&b.alive)hurtBoss(b,'KUNAI!');return false;}
+    return true;
+  });
+};
+const baseScene=drawScene;
+drawScene=function(cx,ch){baseScene(cx,ch);for(const s of shots)if(s.lv===level)fr('#ffe066',s.x-cx,s.y,s.w,s.h);};
+</script>
+<style>
+body[class] .sidebar{background:linear-gradient(165deg,#1b1446,#7a2a78)}body.ch2 .sidebar{background:linear-gradient(165deg,#2a1620,#c4602f)}
+body.ch3 .sidebar{background:linear-gradient(165deg,#02030f,#173a6b)}body.ch4 .sidebar{background:linear-gradient(165deg,#20070a,#9c2a1e)}body.ch5 .sidebar{background:linear-gradient(165deg,#0a0016,#3b1466)}
+body .sb-ch,body .sb-brand{color:#39e6d0;text-shadow:none}
+canvas{box-shadow:0 0 0 3px #39e6d0,0 0 0 6px #ff4f8b}
+#wrap .ov-title{color:#39e6d0;text-shadow:3px 3px 0 #7a2a78}
+#wrap .btn{background:#d92d5b;border-color:#6d1230}#wrap .btn.g{background:#137d70;border-color:#0a433c}#wrap #btnDebug{background:#5a2d91!important}
+</style>
+<script>
+/* HP (200) beside the 3 lives */
+const HP_MAX=200;
+function hurtHero(d){mario.hp=(mario.hp??HP_MAX)-d;if(mario.hp<=0){loseLife();return true;}mario.inv=60;shake=4;spawnBlood(mario.rect.x+16,mario.rect.y+16);return false;}
+const baseLose=loseLife;loseLife=function(p){baseLose(p);if(mario&&!p)mario.hp=HP_MAX;};
+const baseLoad=loadLv;loadLv=function(...a){baseLoad(...a);mario.hp=HP_MAX;};
+bossHitsMario=function(s){mario.bossHits++;shake=s;return hurtHero(Math.ceil(HP_MAX/BOSS_HIT_LIMIT));};
+const baseHUD=drawHUD;drawHUD=function(){baseHUD();const h=Math.max(0,mario.hp??HP_MAX);fr('#000',88,13,154,20);fr(h>60?'#39e6d0':'#ff4f8b',90,15,h*.75,16);txt('HP '+h,165,28,9,'#fff');txt('LIVES '+mario.lives,90,48,9,'#fff','left');};
+/* debug mode: after a boss level, play the chapter animation, then return to the picker */
+const baseNext=nextLv;nextLv=function(){
+  if(debugActive&&curLv%10===0){const n=curLv;dbgLeave.style.display='none';playCS(['ch1_end','ch2_end','ch3_end','ch4_end','final'][n/10-1],()=>debugReturn('LEVEL '+n+' CLEARED'));return;}
+  baseNext();
+};
+/* page text: new names and the shooting controls */
+const NAMES={'PIXEL QUEST':'PIXEL QUEST',Mario:'Nova',Luigi:'Eli',Princess:'Imani',Yoshi:'Rex',Bowser:'Crane',Punch:'Knife',PUNCH:'KNIFE'};
+function rename(){const w=document.createTreeWalker(document.getElementById('shell'),NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.replace(/PIXEL QUEST|Mario|Luigi|Princess|Yoshi|Bowser|Punch|PUNCH/g,m=>NAMES[m]);if(v!==n.nodeValue)n.nodeValue=v;}}
+for(const el of document.querySelectorAll('.sb-key'))if(el.textContent==='Z')el.parentNode.insertAdjacentHTML('afterend','<div class="sb-line"><span class="sb-key">X</span> Shoot (30 damage)</div>');
+const baseSB=updSB;updSB=function(...a){baseSB(...a);rename();};rename();document.title='Pixel Quest – Made by Mehrsam';
+const gunBtn=document.createElement('div');gunBtn.className='tb';gunBtn.textContent='🔫';
+gunBtn.style.cssText='right:calc(var(--sr) + var(--m) + var(--j) + var(--g));bottom:calc(var(--sb) + var(--b));width:var(--p);height:var(--p)';
+gunBtn.addEventListener('pointerdown',e=>{e.preventDefault();shoot();});document.getElementById('touchui').appendChild(gunBtn);
+</script>
+<script>
+/* no lucky blocks anywhere */
+const baseBuild=buildLv;buildLv=function(...a){const r=baseBuild(...a);r.lbs=[];return r;};
+const lbTitle=document.getElementById('sbPowers');if(lbTitle)lbTitle.parentNode.style.display='none';
+</script>
+<script>
+/* big HP bar, drawn last so nothing covers it */
+const basePlay=drawPlay;drawPlay=function(...a){basePlay(...a);const h=Math.max(0,mario.hp??HP_MAX),y=GH-34;
+  fr('#000',10,y,306,26);fr(h>60?'#39e6d0':'#ff4f8b',13,y+3,h*1.5,20);txt('HP '+h+' / 200   LIVES '+mario.lives,163,y+13,10,'#fff','center','#000');};
+</script>
+<script>
+/* ROOFTOPS, 3 enemy types per chapter, 1 different boss per chapter */
+const KINDS={punk:['#ff7a2f','walk'],ninja:['#15131f','dash'],suit:['#2b2f3a','gun'],guard:['#4a6fa5','walk'],drone:['#8b95ad','fly'],astro:['#e8e8f0','gun'],welder:['#c96a1b','walk'],raider:['#7a2a2a','dash'],sniper:['#4b5a32','gun'],clone:['#5a2d91','walk']};
+const SETS=[['punk','ninja','suit'],['suit','guard','ninja'],['drone','astro','ninja'],['welder','raider','sniper'],['clone','ninja','suit']];
+const BOSSES=[['THE MASK','#0d0d14',['charge']],['VERA KADE','#1c1a28',['missile']],['PILOT ZERO','#dfe6f5',['rain']],['FORGE','#a3420f',['wave']],['DIRECTOR CRANE','#f2f2f2',['charge','missile','rain','wave']]];
+let foeShots=[];
+class Foe extends Mush{
+  constructor(x,y,kind){super(x,y,200);this.kind=kind;this.cd=90;this.baseY=y;}
+  upd(solids,terrain=solids){
+    if(this.squish>0){this.squish--;return;}
+    const ai=KINDS[this.kind][1],dx=mario.rect.x-this.rect.x,near=Math.abs(dx)<330;
+    if(this.rect.y>GH+20){this.alive=false;this.squish=1;this.rect.y=GH+60;return;}
+    if(ai==='fly'){this._t++;this.rect.x=this.sx+Math.sin(this._t/50)*70;this.rect.y=this.baseY-30+Math.sin(this._t/20)*30;this.dir=dx<0?-1:1;}
+    else{
+      const rush=ai==='dash'&&Math.abs(dx)<240;if(rush)this.dir=dx<0?-1:1;
+      this.spd=ai==='gun'&&near?0:CFG.ENEMY_SPD*(1+.15*level.ch)*(rush?this.pace():1);if(ai==='gun'&&near)this.dir=dx<0?-1:1;
+      const ox=this.rect.x;super.upd(solids,terrain);
+      const fx=this.rect.x+17+this.dir*22,bt=this.rect.y+this.rect.h+6;   /* look ahead for a roof */
+      if(!level.platforms.some(p=>fx>p.x&&fx<p.x+p.w&&p.y>=bt-26&&p.y<=bt+12)){this.rect.x=ox;this.dir=-this.dir;}
+    }
+    if((ai==='gun'||ai==='fly')&&near&&--this.cd<=0){this.cd=Math.max(40,95-curLv-8*level.ch);foeShots.push({x:this.rect.x+17,y:this.rect.y+14,w:14,h:6,vx:this.dir*(6.5+curLv/25+level.ch*.5),vy:0,d:30+6*level.ch});}
+  }
+  pace(){
+    if(this.kind!=='ninja')return 3;
+    this.pt=(this.pt||0)+1;const p=this.pt%110;          /* ninjas control their speed: burst, hold, then creep */
+    return p<35?4.2:p<70?0.2:1.1;
+  }
+  draw(cx){
+    const x=this.rect.x-cx,y=this.rect.y,c=KINDS[this.kind][0];
+    if(this.squish>0){ctx.fillStyle='#8f0f2c';ctx.beginPath();ctx.ellipse(x+17,y+31,22,4,0,0,Math.PI*2);ctx.fill();fr(c,x+6,y+23,22,8);fc('#e8b38f',x+31,y+27,5);return;}
+    if(this.kind==='drone'){fr(c,x,y+8,34,14);fr('#ff3355',x+12,y+13,10,5);fr('#39e6d0',x-8,y+3,18,3);fr('#39e6d0',x+24,y+3,18,3);}
+    else{
+      human(x+1,y-6,38,this.dir,this._t%20<10?0:1,{coat:c,hair:'#15131f',trim:'#ff4f8b'});
+      if(this.kind==='ninja'){fr('#15131f',x+9,y-5,17,9);fr('#e8e8f0',x+13,y-2,10,2);fr('#dffcff',x+(this.dir>0?28:-10),y+10,16,3);}
+      if(this.kind==='suit'){fr('#fff',x+15,y+8,6,9);fr('#d92d5b',x+17,y+9,2,9);fr('#000',x+11,y-1,14,3);}
+      if(this.kind==='astro'){ctx.strokeStyle='#9ff6ff';ctx.lineWidth=2;ctx.strokeRect(x+8,y-8,20,17);}
+      if(this.kind==='welder')fr('#333',x+10,y-4,16,11);
+      if(this.kind==='guard')fr('#9ff6ff',x+(this.dir>0?27:1),y+2,6,28);
+      if(KINDS[this.kind][1]==='gun')fr('#cfd6e6',x+(this.dir>0?26:-6),y+13,14,5);
+    }
+    fr('#000',x+2,y-14,30,4);fr('#ff3355',x+2,y-14,(this.hp??100)*.3,4);
+  }
+}
+const oldBuild=buildLv;
+buildLv=function(n,...a){
+  const lv=oldBuild(n,...a),r=rng(500+n),ch=lv.ch,isBoss=n%10===0,roofs=[],enemies=[],cps=[];
+  const add=(x,y,w)=>{roofs.push({x,y,w,h:GH-y+10});return x+w;};
+  let x=add(-200,GY,720),i=0,saved=false;
+  const end=LW-(isBoss?1500:420);
+  while(x<end){
+    x+=r.i(100,Math.min(175,110+n));                      /* empty space: fall and you lose a life */
+    const mid=!saved&&x>LW/2,w=mid?420:r.i(230,420),y=mid?GY:GY-[0,30,60][r.i(0,2)];
+    if(x+w>end)break;
+    add(x,y,w);
+    if(mid){cps.push(new CP(x+60));saved=true;}
+    else{enemies.push(new Foe(x+w-110,y-32,SETS[ch][i++%3]));if(w>330)enemies.push(new Foe(x+50,y-32,SETS[ch][i++%3]));}
+    x+=w;
+  }
+  add(x+100,GY,LW-x-100);
+  lv.platforms.length=0;lv.platforms.push(...roofs);
+  lv.pipes.length=0;lv.enemies.length=0;lv.enemies.push(...enemies);
+  lv.cps.length=0;lv.cps.push(...cps);
+  lv.solids.length=0;lv.solids.push(...roofs);
+  foeShots=[];return lv;
+};
+const oldRespawn=respawn;respawn=function(){foeShots=[];oldRespawn();};
+drawBowser=function(x,y,hp,maxHp,t,variant,hurt,dir){
+  const [name,c,moves]=BOSSES[level.ch],s=t%30<15?5:-5;
+  ctx.save();ctx.translate(x+40,y+72);ctx.scale(dir===1?1:-1,1);
+  fr('#39436e',-20+s/2,-26,15,26);fr('#2b3358',5-s/2,-26,15,26);fr(hurt%8>3?'#ff0000':c,-24,-58,48,36);fr('#ff4f8b',-24,-34,48,5);
+  if(level.ch===0){fc('#050509',2,-66,13);fr('#ff2244',-2,-68,12,2);}else{fc('#c98f6b',2,-66,12);fr('#15131f',-12,-80,27,8);fr('#ff2244',4,-69,12,4);}
+  if(moves.includes('missile'))fr('#59627a',-32,-68,36,14);
+  if(moves.includes('rain')){fr('#9ff6ff',-36,-56,12,30);fr('#ffb703',-34,-26,8,10+s);}
+  if(moves.includes('wave'))fr('#555d70',20,-60,18,34);
+  if(moves.includes('charge'))fr('#ffd166',18,-46,20,12);
+  ctx.restore();txt(name,x+40,y-24,9,'#ff4f8b');
+};
+let bossCd=120,bossTurn=0;
+const oldUpdate=update;
+update=function(){
+  oldUpdate();
+  if(STATE!=='playing'||pipeDying)return;
+  const b=level.boss;
+  if(b&&b.alive&&Math.abs(b.rect.x-mario.rect.x)<700&&--bossCd<=0){
+    const m=BOSSES[level.ch][2],k=m[bossTurn++%m.length],d=mario.rect.x<b.rect.x?-1:1,bx=b.rect.x+40;
+    bossCd=k==='rain'?85:65;
+    if(k==='missile')foeShots.push({x:bx,y:GY-(bossTurn%2?24:70),w:32,h:12,vx:d*7,vy:0,d:40});
+    if(k==='wave')for(const gap of [0,210])foeShots.push({x:bx-d*gap,y:GY-22,w:22,h:22,vx:d*5.5,vy:0,d:35});
+    if(k==='rain')for(const o of [-130,0,130])foeShots.push({x:mario.rect.x+o,y:-40,w:12,h:30,vx:0,vy:7,d:40});
+    if(k==='charge')for(const o of [0,28])foeShots.push({x:bx,y:GY-30-o,w:18,h:8,vx:d*9,vy:0,d:30});
+  }
+  foeShots=foeShots.filter(s=>{
+    s.x+=s.vx;s.y+=s.vy;
+    if(mario.inv===0&&ov(s,mario.rect)){hurtHero(s.d);return false;}
+    return s.y<GH&&Math.abs(s.x-mario.rect.x)<900;
+  });
+};
+const oldScene=drawScene;
+drawScene=function(cx,ch){
+  oldScene(cx,ch);
+  for(const p of level.platforms){const x=p.x-cx;if(x>GW||x+p.w<0)continue;
+    fr('#171430',x,p.y+14,p.w,p.h);fr('#39e6d0',x,p.y+12,p.w,3);
+    for(let wy=p.y+22;wy<GH;wy+=18)for(let wx=x+14;wx<x+p.w-16;wx+=28)fr((wx-x+wy)%3?'#2d2852':'#ffd166',wx,wy,12,8);}
+  for(const s of foeShots){fr(s.w>20?'#ffb703':'#ff3355',s.x-cx,s.y,s.w,s.h);if(s.vy)txt('!',s.x-cx+6,GY-70,14,'#ff2244');}
+};
+</script>
+
+
+
+
 </body>
 </html>
+<script>
+const oldTxt=txt;txt=function(s,...a){return oldTxt(String(s).replace(/\b(Mario|MARIO|Bowser|BOWSER|Luigi|Princess|Yoshi)\b/g,m=>({mario:'Nova',bowser:'Crane',luigi:'Eli',princess:'Imani',yoshi:'Rex'})[m.toLowerCase()]),...a);};
+</script>
+<style>
+.pq{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,6,22,.78);color:#e8f6ff;font:15px system-ui,sans-serif;text-align:center;z-index:60;padding:12px;overflow:auto}
+.pq h2{margin:0;color:#39e6d0}.pq p{margin:0;max-width:560px;line-height:1.5}.pq div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pq button{font:700 15px system-ui;padding:11px 16px;border-radius:10px;border:2px solid #39e6d0;background:#241d45;color:#fff;cursor:pointer}
+</style>
+<script>
+/* TEAM: Nova, then her brother Eli, then Imani, then Rex. Names are fixed everywhere text is drawn. */
+const WHO={mario:'Nova',luigi:'Eli',princess:'Imani',yoshi:'Rex',bowser:'Crane'};
+const fix=s=>String(s).replace(/\b(mario|luigi|princess|yoshi|bowser)\b/gi,m=>m===m.toUpperCase()?WHO[m.toLowerCase()].toUpperCase():WHO[m.toLowerCase()]);
+for(const f of ['fillText','strokeText','measureText']){const o=CanvasRenderingContext2D.prototype[f];CanvasRenderingContext2D.prototype[f]=function(s,...a){if(String(s).startsWith('TEAM'))s='';return o.call(this,fix(s),...a);};}
+[["Neon Market","The kids of Neon Market are vanishing, and Eli is one of them. Save them."],["Crane Towers","Eli is free and joins Nova. Imani is locked in the tower."],["Sky Orbit","Imani joins. The signal now comes from orbit."],["Rust Furnace","Rex joins. Crane hides in the furnaces."],["Dead Network","The whole team goes in to end the signal."]].forEach((v,i)=>{CHAPS[i].name=v[0];CHAPS[i].story=v[1];});
+const loadTeam=loadLv;loadLv=function(n,...a){loadTeam(n,...a);const size=chapterOf(n);companions=companions.filter(c=>['luigi','princess','yoshi'].indexOf(c.type)<size);wheel=false;kills=0;};
+
+function panel(){const d=document.createElement('div');d.className='pq';document.getElementById('wrap').appendChild(d);return d;}
+function fill(d,title,text,buttons){d.innerHTML='<h2></h2><p></p><div></div>';d.children[0].textContent=title;d.children[1].innerText=text;
+  for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.onclick=e=>{e.stopPropagation();fn();};d.children[2].appendChild(b);}d.style.display='flex';}
+const pauseP=panel(),wheelP=panel(),storyP=panel();
+
+/* GTA-style switch: T slows the world, pick with 1-4 or a button */
+let wheel=false,tick=0,kills=0;
+const roster=()=>HERO_ORDER.filter(k=>k==='mario'||companions.some(c=>c.type===k));
+function pick(k){
+  if(!wheel)return;wheel=false;wheelP.style.display='none';
+  const prev=mario.activeChar;if(!k||k===prev)return;
+  const mate=companions.find(c=>(c._drawAs||c.type)===k);mario.activeChar=k;if(mate)mate._drawAs=prev;
+  flash={t:'NOW PLAYING: '+WHO[k].toUpperCase(),d:80};
+}
+Player.prototype.switchChar=function(){
+  if(wheel){pick();return;}
+  if(roster().length<2){flash={t:'No friends yet. Beat the first boss!',d:90};return;}
+  wheel=true;fill(wheelP,'WHO DO YOU WANT TO BE?','The world is in slow motion. Press a number or tap a name.',roster().map((k,i)=>[(i+1)+'  '+WHO[k],()=>pick(k)]).concat([['T  Cancel',()=>pick()]]));
+  wheelP.style.background='rgba(8,6,22,.45)';
+};
+
+/* MISSIONS: every level has one, with a short story after it and a long one after a boss */
+const PLACES=['the night market','the glass towers','the orbit docks','the furnaces','the dead servers'];
+const goalOf=n=>n%10===0?'boss':window.__type&&['kill','kill'].includes(window.__type(n))?'clear':'reach';
+const WHY=[
+ {reach:'Lead the lost kids out of the market',clear:'Clear the gang guarding the kids',knife:'Knife the two alarm guards quietly',boss:'Stop The Mask'},
+ {reach:'Get the tower workers to the exits',clear:'Take out the guards locking the doors',knife:'Cut the guards watching Imani’s cell',boss:'Beat Vera Kade'},
+ {reach:'Carry the medicine to the dock clinic',clear:'Clear the dock before the ship lands',knife:'Cut the cables that power the dish',boss:'Bring down Pilot Zero'},
+ {reach:'Get Rex’s family out of the furnaces',clear:'Free the workers chained to the line',knife:'Silence the guards at the vents',boss:'Put out Forge'},
+ {reach:'Reach the next server room',clear:'Wipe every guard from the network',knife:'Cut the wires between the servers',boss:'End Director Crane'}];
+const missionText=n=>{const g=goalOf(n),ch=chapterOf(n);let t=window.__wh(n);
+  if(n%10===1&&ch===1)t+='  NEW: kunai, 50 damage';if(n%10===1&&ch===3)t+='  Rex repaired your gun';return t;};
+const CLUES=['Small footsteps run ahead of you.','A kid hands you a crumpled drawing of Crane’s tower.','The market lights flicker back on.','Someone found a school bag. It is Eli’s.','Behind a stall you find a hidden radio.','Nobody is chained to the signal here.','The kids say a masked man took Eli.','One more street and the kids are safe.','The Mask waits ahead.'];
+const BIG=['The Mask is not beaten. He shoves you across the roof, crushes your gun under his boot, and vanishes. In the market you find Eli, free of the signal. “He is the Director’s hand,” Eli says. The kids are safe, but you are unarmed.',
+'Vera Kade falls. She trained Nova and was lied to like everyone. She hands over the key to Imani’s cell. Imani tells you the signal is not from the city. It comes from the sky.',
+'Pilot Zero’s ship burns out above the clouds. Imani shuts the dish down, and the signal returns from below. Rex, a furnace runner whose family is trapped there, offers to lead you.',
+'Forge’s furnace goes cold. Rex’s family is free. In the ashes Rex finds Crane’s plans: the Director has moved himself into the network. Rex fixes your gun. All four of you go in.',
+'Director Crane’s last screen turns black. Across the city, people wake up and look at each other. The kids come home. Eli laughs for the first time in weeks. Nova, Eli, Imani and Rex walk home together.'];
+const nextStory=nextLv;
+nextLv=function(){
+  const n=curLv,g=goalOf(n);
+  if(g==='clear'&&level.enemies.some(e=>e.alive)){flash={t:'Mission: take out every enemy!',d:60};return;}
+  if(g==='knife'&&kills<Math.min(2,level.enemies.length)){flash={t:'Mission: knife '+(2-kills)+' more!',d:60};return;}
+  if(STATE!=='playing')return;
+  STATE='story';const big=n%10===0,ch=chapterOf(n);
+  fill(storyP,big?'CHAPTER '+(ch+1)+' COMPLETE':'MISSION '+n+' COMPLETE',big?BIG[ch]:window.__wh(n)+'. Done. '+CLUES[(n-1)%10],[['Continue  (Enter)',closeStory]]);
+};
+function closeStory(){if(STATE!=='story')return;storyP.style.display='none';STATE='playing';nextStory();if(STATE==='playing')flash={t:'MISSION '+curLv+': '+missionText(curLv),d:180};}
+const punchHit=spawnBlood;
+const upd=update;update=function(){
+  if(wheel&&++tick%8)return;                       /* slow motion */
+  const before=STATE==='playing'&&mario.punchRect?level.enemies.filter(e=>e.alive):[];
+  const lv=level,n=curLv;upd();
+  if(lv===level)kills+=before.filter(e=>!e.alive).length;
+  if(STATE==='playing'&&lv!==level)kills=0;
+  if(n!==curLv||lv!==level)flash={t:'MISSION '+curLv+': '+missionText(curLv),d:180};
+};
+
+/* pause = tutorial with buttons and keys */
+const act={esc:()=>resumeGame(),q:()=>saveAndQuit(),r:()=>{loadLv(curLv);STATE='playing';},t:()=>{resumeGame();mario.switchChar();}};
+addEventListener('keydown',e=>{
+  if(STATE==='story'&&e.code==='Enter'&&!e.repeat)closeStory();
+  else if(STATE==='paused'&&e.code==='KeyR')act.r();
+  else if(STATE==='paused'&&e.code==='KeyT')act.t();
+  else if(wheel&&/^Digit[1-4]$/.test(e.code))pick(roster()[+e.code[5]-1]);
+});
+let wasPaused=false;
+(function watch(){
+  const paused=STATE==='paused';
+  if(paused&&!wasPaused){wheel=false;fill(pauseP,'PAUSED','MISSION '+curLv+': '+missionText(curLv)+'\nMove: A / D   Jump: Space   Shoot: X   Knife: Z   Switch: T   Dash: tap a direction twice',[['Esc  Resume',act.esc],['T  Change hero',act.t],['R  Restart level',act.r],['S  Save game',()=>act.s()],['Q  Save & quit',act.q],['X  Quit without saving',()=>act.x()],['O  Sound settings',()=>act.o()]]);}
+  if(!paused)pauseP.style.display='none';
+  if(!wheel)wheelP.style.display='none';
+  if(STATE!=='story')storyP.style.display='none';
+  wasPaused=paused;requestAnimationFrame(watch);
+})();
+
+/* FIFA-style bar (who you are, friends, enemies), rain and neon glow */
+const look=drawPlay;drawPlay=function(...a){
+  look(...a);
+  for(let i=0;i<45;i++){const x=(i*97+Date.now()/9)%GW,y=(i*53+Date.now()/2)%GH;fr('rgba(160,200,255,.28)',x,y,1,12);}
+  const ch=level.ch,me=mario.activeChar,mates=roster().filter(k=>k!==me).map(k=>WHO[k]).join(', ')||'nobody yet';
+  fr('#39e6d0',10,62,150,22);txt('YOU: '+WHO[me],85,73,8,'#08061a','center','#39e6d0');
+  fr('rgba(20,16,44,.9)',162,62,250,22);txt('FRIENDS: '+mates,287,73,7,'#aaffaa');
+  fr('#8f1d45',414,62,376,22);txt('VS '+(level.boss?BOSSES[ch][0]:SETS[ch].join(' · ').toUpperCase()),602,73,7,'#fff');
+};
+const glow=Foe.prototype.draw;Foe.prototype.draw=function(cx){ctx.save();ctx.shadowColor='#ff4f8b';ctx.shadowBlur=this.squish>0?0:12;glow.call(this,cx);ctx.restore();};
+const hero=drawHero;drawHero=function(...a){ctx.save();ctx.shadowColor='#39e6d0';ctx.shadowBlur=12;hero(...a);ctx.restore();};
+</script>
+<script>
+shoot=function(){
+  if(STATE!=='playing'||pipeDying||gunCd>0)return;
+  const kunai=level.ch===1||level.ch===2;gunCd=kunai?22:15;
+  shots.push({x:mario.rect.x+16+mario.facing*18,y:mario.rect.y+18,w:kunai?16:12,h:kunai?6:4,vx:mario.facing*(kunai?16:13),life:40,lv:level,dmg:kunai?50:30});
+};
+let introOn=true;const intro=panel();intro.style.zIndex=90;intro.style.background='linear-gradient(#050514,#2a0f4a 70%,#7a2a78)';
+intro.innerHTML='<style>@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}.ln{opacity:0;animation:up 1.4s forwards;font-size:20px;color:#cfeaff;max-width:520px}.sk{position:absolute;bottom:0;left:0;right:0;height:90px;background:repeating-linear-gradient(90deg,#0b0820 0 40px,#150f30 40px 70px,#0b0820 70px 130px)}</style>'+
+['2140. Neon Market.','The kids were the first to vanish.','Then the signal took your brother, Eli.','Nobody else is coming. Only you.','<b style="font-size:40px;color:#39e6d0">PIXEL QUEST</b>'].map((t,i)=>'<div class="ln" style="animation-delay:'+(i*1.8)+'s">'+t+'</div>').join('')+'<div class="sk"></div><button style="z-index:2;animation:up 1s 9s forwards;opacity:0">Start  (any key)</button>';
+intro.style.display='flex';
+function closeIntro(){introOn=false;intro.style.display='none';}
+intro.onclick=closeIntro;
+addEventListener('keydown',e=>{if(introOn){e.stopImmediatePropagation();e.preventDefault();closeIntro();}},true);
+</script>
+<script>
+(function(){
+/* CINEMATICS: opening film (75 s), a briefing before every level, a result film after every level, a failure film when you lose a life */
+const cv=document.createElement('canvas');cv.width=800;cv.height=450;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:95;display:none;background:#000;cursor:pointer';
+document.getElementById('wrap').appendChild(cv);const c=cv.getContext('2d');
+const PAL=[['#1b1446','#7a2a78','#39e6d0'],['#2a1620','#c4602f','#ffd166'],['#02030f','#173a6b','#7db4ff'],['#20070a','#9c2a1e','#ff8a3d'],['#0a0016','#3b1466','#c46bff']];
+const K=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+const SK=PAL.map((p,i)=>{let s=i*77+5;const r=()=>(s=(s*16807)%2147483647)/2147483647;return [0,1].map(l=>{const a=[];for(let x=-20;x<860;){const w=50+r()*60,h=(l?90:150)+r()*(l?110:170);a.push([x,w,h,[...Array(8)].map(()=>[r(),r(),r()<.3])]);x+=w+4+r()*10;}return a;});});
+function city(pi,night,scroll=0){
+  const p=PAL[pi],g=c.createLinearGradient(0,0,0,450);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);c.fillStyle=g;c.fillRect(0,0,800,450);
+  if(night)K(0,0,800,450,'rgba(0,0,12,'+night+')');
+  [0,1].forEach(l=>{for(const [x,w,h,wins] of SK[pi][l]){const bx=x-scroll*(l?.5:.2),by=380-h;K(bx,by,w,h+80,l?'#0b0820':'#161033');
+    for(const [a,b,lit] of wins)if(lit||night>.3)K(bx+6+a*(w-18),by+10+b*(h-24),6,4,lit?p[2]:'#ffd166');}});
+}
+const city0=city;city=function(pi,night,scroll=0){city0(pi,night,scroll);
+  c.fillStyle='rgba(240,245,255,.85)';c.beginPath();c.arc(660,80,26,0,7);c.fill();c.fillStyle='rgba(240,245,255,.15)';c.beginPath();c.arc(660,80,50,0,7);c.fill();
+  const g2=c.createLinearGradient(0,300,0,390);g2.addColorStop(0,'rgba(255,79,139,0)');g2.addColorStop(1,'rgba(255,79,139,.22)');c.fillStyle=g2;c.fillRect(0,300,800,90);
+  [[90,250,'#ff4f8b'],[340,230,'#39e6d0'],[560,262,'#ffd166']].forEach(([x,y,col],i)=>{const bx=((x-scroll*.8)%900+900)%900-60;c.shadowColor=col;c.shadowBlur=14;c.fillStyle=col;c.fillRect(bx,y,46,7);c.fillRect(bx+8,y+14,30,4);c.shadowBlur=0;});
+  c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.5;c.beginPath();c.moveTo(0,60);c.quadraticCurveTo(400,110,800,50);c.stroke();};
+function man(x,y,h,col,hair,dir=1,ph=0,face=1){window.__person(c,x,y,h,dir,ph,{coat:col,hair,face,long:hair==='#241a30'});}
+const HERO=['#ff7a2f','#241a30'],ELI=['#1fa58c','#111'],IMANI=['#8b5cf6','#cfd6e6'],REX=['#ffd60a','#d92d5b'];
+const hero=(x,y,h=60,d=1,ph=0)=>man(x,y,h,HERO[0],HERO[1],d,ph);
+const kid=(x,y,col,ph)=>man(x,y,30,col,'#222',1,ph);
+function beam(p,col){const g=c.createLinearGradient(0,0,0,450);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,79,139,0)');c.globalAlpha=.55*p;c.fillStyle=g;c.beginPath();c.moveTo(380,0);c.lineTo(420,0);c.lineTo(640,450);c.lineTo(160,450);c.fill();c.globalAlpha=1;}
+function tower(x){K(x-10,60,20,320,'#0a0818');K(x-40,60,80,10,'#ff2244');K(x-2,20,4,40,'#ff2244');}
+function rain(t){c.fillStyle='rgba(160,200,255,.3)';for(let i=0;i<70;i++)c.fillRect((i*83+t*300)%800,(i*47+t*600)%450,1,12);}
+const gnd=()=>K(0,380,800,70,'#0e0a1f')||K(0,380,800,3,'#39e6d0');
+const ease=p=>p*p*(3-2*p);
+const INTRO=[
+ {d:6,cap:'2140. Neon Market. The city never sleeps.',a:(p,t)=>{city(0,.1,p*60);gnd();for(let i=0;i<5;i++)man(120+i*140+p*-40,380,50,'#555a7a','#222',1,t*5+i);}},
+ {d:6,cap:'Nova fixes machines for a living. Her little brother Eli helps at the stall.',a:(p,t)=>{city(0,.1,40);gnd();hero(300+p*80,380,64,1,t*6);man(250+p*80,380,44,ELI[0],ELI[1],1,t*6);}},
+ {d:6,cap:'Then, one night, a strange signal started.',a:(p,t)=>{city(0,.35+p*.3,40);gnd();tower(600);beam(p,'#ff4f8b');hero(300,380,64);man(250,380,44,ELI[0],ELI[1]);}},
+ {d:6,cap:'A pulse from Crane Tower. Everyone who hears it stops thinking for themselves.',a:(p,t)=>{city(0,.6,40);gnd();tower(600);beam(1,'#ff4f8b');for(let i=0;i<6;i++)man(80+i*100,380,50,'#555a7a','#222',1,0);rain(t);}},
+ {d:6,cap:'The kids were the first to go. They walked into the night without a word.',a:(p,t)=>{city(0,.6,40);gnd();for(let i=0;i<6;i++)kid(100+i*60+p*500,380,['#c96','#9c6','#69c'][i%3],t*7+i);rain(t);}},
+ {d:7,cap:'Eli stopped. He turned. He followed them. Nova ran, but she was too late.',a:(p,t)=>{city(0,.6,40);gnd();man(500+p*250,380,44,ELI[0],ELI[1],1,t*6);hero(120+p*300,380,64,1,t*9);rain(t);}},
+ {d:7,cap:'On a rooftop stood a man in a black mask. Nobody has ever seen his face.',a:(p,t)=>{city(0,.7,40);gnd();K(450,300,300,80,'#0b0820');man(600,300,76,'#0d0d14','#000',-1,0,0);for(let i=0;i<4;i++)kid(500+i*40,300,'#9c6',0);rain(t);}},
+ {d:6,cap:'The police are already under the signal. Nobody else is coming. Only Nova.',a:(p,t)=>{city(0,.7,40);gnd();hero(400,380,70,1,0);K(430,340,18,5,'#cfd6e6');K(460,338,18,5,'#dffcff');rain(t);}},
+ {d:7,cap:'But others are hiding in the dark. Imani, who knows the signal. Rex, who knows the furnaces.',a:(p,t)=>{city(0,.7,40);gnd();man(250,380,60,'#2a2a44','#222',1,0);man(400,380,60,'#2a2a44','#222',1,0);man(550,380,60,'#2a2a44','#222',-1,0);c.fillStyle='#39e6d0';c.font='bold 28px system-ui';c.textAlign='center';['?','?','?'].forEach((q,i)=>c.fillText(q,250+i*150,290));}},
+ {d:7,cap:'Director Crane wants one signal for the whole city, and one voice that everybody obeys.',a:(p,t)=>{city(1,.5,40);tower(400);beam(p,'#ffd166');man(400,70,50,'#f2f2f2','#15131f',1,0);}},
+ {d:7,cap:'Five districts. Five guardians. One tower. This is how Nova gets her brother back.',a:(p,t)=>{city(2,.2,p*80);gnd();hero(200+p*400,380,70,1,t*8);man(140+p*400,380,48,ELI[0],ELI[1],1,t*8);}},
+ {d:8,cap:'',a:(p,t)=>{city(0,.2,0);gnd();hero(400,380,70,1,0);c.fillStyle='#39e6d0';c.font='bold '+(20+p*34)+'px system-ui';c.textAlign='center';c.fillText('PIXEL QUEST',400,170);c.fillStyle='#fff';c.font='16px system-ui';c.fillText('Press Start',400,205);}}];
+let cineOn=false,cineEnd=null;
+function play(scenes,end,opts={}){
+  let lastI=-1;cineOn=true;cineEnd=end;cv.style.display='block';const t0=performance.now(),total=scenes.reduce((s,x)=>s+x.d,0);
+  (function f(now){
+    if(!cineOn)return;let t=(now-t0)/1000,i=0,s=scenes[0];
+    while(i<scenes.length-1&&t>=s.d){t-=s.d;s=scenes[++i];}
+    if(i!==lastI){lastI=i;if(opts.say)window.__say(s.cap,'narr');}
+    if(now-t0>total*1000){stopCine();return;}
+    const p=Math.min(1,t/s.d);c.clearRect(0,0,800,450);s.a(p,t);
+    if(opts.tint){c.fillStyle=opts.tint;c.fillRect(0,0,800,450);}
+    K(0,0,800,42,'#000');K(0,408,800,42,'#000');
+    if(s.cap){const n=Math.min(s.cap.length,Math.floor(t*28));c.fillStyle='#fff';c.font='17px system-ui';c.textAlign='center';c.fillText(s.cap.slice(0,n),400,432);}
+    const fade=Math.min(t,s.d-t,.6)/.6;if(fade<1)K(0,0,800,450,'rgba(0,0,0,'+(1-fade)+')');
+    c.fillStyle='rgba(255,255,255,.6)';c.font='12px system-ui';c.textAlign='right';c.fillText('Skip: Enter or click',790,28);
+    requestAnimationFrame(f);
+  })(performance.now());
+}
+function stopCine(){if(!cineOn)return;window.__hush&&window.__hush();cineOn=false;cv.style.display='none';const e=cineEnd;cineEnd=null;if(e)e();}
+cv.onclick=stopCine;
+addEventListener('keydown',e=>{if(cineOn){e.stopImmediatePropagation();e.preventDefault();if(e.code==='Enter'||e.code==='Escape'||e.code==='Space')stopCine();}},true);
+/* per-level films */
+const WHYTXT=n=>window.__wh(n),CH=n=>chapterOf(n);
+const brief=n=>play([{d:5,cap:'MISSION '+n+': '+WHYTXT(n),a:(p,t)=>{const ch=CH(n);city(ch,.15,p*120);gnd();hero(100+p*500,380,64,1,t*8);
+  if(goalOf(n)==='boss'){tower(700);beam(1,PAL[ch][2]);man(650,380,86,BOSSES[ch][1],'#000',-1,0,ch!==0);}else for(let i=0;i<3;i++)kid(560+i*34,380,['#c96','#9c6','#69c'][i],t*4+i);}}],()=>window.__tip&&window.__tip(n));
+const done=n=>play([{d:4,cap:'MISSION '+n+' COMPLETE: '+WHYTXT(n),a:(p,t)=>{const ch=CH(n);city(ch,.1,60);gnd();
+  if(goalOf(n)==='boss'){hero(300,380,70);const b=ease(p);c.save();c.translate(560,380);c.rotate(b*1.5);man(0,0,86,BOSSES[ch][1],'#000',-1,0,ch!==0);c.restore();}
+  else{hero(300,380,64);for(let i=0;i<4;i++)kid(320+Math.min(1,p*1.5)*(i*30+30),380,['#c96','#9c6','#69c','#c69'][i],p<.7?t*8:0);}}}],()=>window.__card&&window.__card());
+const failed=n=>play([{d:3,cap:'MISSION FAILED: '+WHYTXT(n)+'. They are still waiting. Try again.',a:(p,t)=>{city(CH(n),.3,60);gnd();c.save();c.translate(330,380);c.rotate(-1.2*ease(Math.min(1,p*2)));man(0,0,64,HERO[0],HERO[1]);c.restore();if(goalOf(n)==='boss')man(560,380,86,BOSSES[CH(n)][1],'#000',-1,0,CH(n)!==0);}}],null,{tint:'rgba(120,0,20,.25)'});
+let lastB=-1;
+const hook1=loadLv;loadLv=function(n,...a){hook1(n,...a);if(n!==lastB&&!cineOn){lastB=n;brief(n);}};
+const hook2=nextLv;nextLv=function(){const n=curLv,b=STATE;hook2();if(STATE==='story'&&b!=='story')done(n);};
+const hook3=loseLife;loseLife=function(p){hook3(p);if(mario.lives>0&&STATE!=='gameover'&&!cineOn)failed(curLv);};
+const hook4=update;update=function(){if(cineOn)return;hook4();};
+closeIntro();const gate=panel();gate.style.zIndex=96;gate.style.background='#050514';fill(gate,'PIXEL QUEST','Eli will talk to you and there is music.\nTurn your sound on.',[['▶  Start with sound',()=>{gate.style.display='none';window.__sfx&&window.__sfx('switch');play(INTRO,null,{say:true});}]]);
+window.__films={INTRO,brief,done,failed,stopCine,play,city,man,K,kid,hero,gnd,c,PAL,ease,CH};
+})();
+</script>
+<script>
+(function(){
+/* SOUND (synth music + effects) and Eli's voice (browser text-to-speech) */
+let A,M,gS,gM,bus=null,voice=null,capT=0;let st={sfx:{on:true,vol:.8},mus:{on:true,vol:.5},voice:{on:true,vol:1}};try{st=Object.assign(st,JSON.parse(localStorage.getItem('pq_audio')||'{}'));}catch{}
+const sv=()=>{try{localStorage.setItem('pq_audio',JSON.stringify(st));}catch{}};const apply=()=>{if(gS){gS.gain.value=st.sfx.vol;gM.gain.value=st.mus.vol;}};
+const ac=()=>{if(!A){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;A=new C();M=A.createGain();M.gain.value=.5;M.connect(A.destination);gS=A.createGain();gM=A.createGain();gS.connect(M);gM.connect(M);apply();}if(A.state==='suspended')A.resume();return A;};
+function tone(f1,f2,d,type,v){const a=ac();if(!a||!(bus===gM?st.mus.on:st.sfx.on))return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(bus===gM?gM:gS);o.start(t);o.stop(t+d);}
+function noise(d,v,hp){const a=ac();if(!a||!(bus===gM?st.mus.on:st.sfx.on))return;const n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f);f.connect(g);g.connect(bus===gM?gM:gS);s.start();}
+const SFX={shoot:()=>{tone(900,200,.12,'square',.14);noise(.06,.2,1500);},kunai:()=>{tone(500,1300,.12,'triangle',.18);noise(.08,.1,3000);},knife:()=>noise(.14,.35,2500),
+ hurt:()=>tone(220,70,.25,'sawtooth',.25),hit:()=>noise(.05,.15,800),die:()=>{tone(420,60,.45,'square',.2);noise(.2,.15,300);},jump:()=>tone(300,720,.12,'square',.08),
+ enemy:()=>tone(500,150,.1,'square',.07),missile:()=>{tone(110,40,.4,'sawtooth',.25);noise(.3,.12,200);},switch:()=>{tone(200,900,.25,'sine',.2);},
+ win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.25,'triangle',.18),i*110)),fail:()=>[392,330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,f*.9,.3,'sawtooth',.14),i*160))};
+window.__sfx=n=>SFX[n]&&SFX[n]();
+/* music: a bass and arpeggio loop that changes with the chapter */
+const SC=[[0,3,7,10],[0,2,7,9],[0,5,7,12],[0,1,5,8],[0,3,6,10]],ROOT=[110,123,98,104,92];let step=0;
+setInterval(()=>{if(!st.mus.on||!A||document.hidden)return;bus=gM;const ch=(typeof level!=='undefined'&&level&&level.ch)||0,s=SC[ch],r=ROOT[ch],tempo=STATE==='playing'?1:.6;
+  const n=s[(step*3+(step>>2))%4];if(step%2===0)tone(r*Math.pow(2,s[(step>>1)%4]/12),r*Math.pow(2,s[(step>>1)%4]/12),.22,'triangle',.07*tempo);
+  tone(r*4*Math.pow(2,n/12),r*4*Math.pow(2,n/12),.12,'square',.025*tempo);if(step%8===0)noise(.05,.1,5000);step++;bus=null;},230);
+/* voice */
+function pick(){const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));voice=v.find(x=>/male|daniel|david|guy|alex|george/i.test(x.name))||v[0]||null;}
+if('speechSynthesis' in window){pick();speechSynthesis.onvoiceschanged=pick;}
+const cap=document.createElement('div');cap.style.cssText='position:absolute;left:5%;right:5%;bottom:70px;z-index:92;text-align:center;color:#fff;font:700 15px system-ui;text-shadow:0 2px 4px #000;pointer-events:none';document.getElementById('wrap').appendChild(cap);
+function say(t,who='eli'){
+  if(!t)return;clearTimeout(capT);if(who==='eli'){cap.textContent='ELI: '+t;capT=setTimeout(()=>cap.textContent='',Math.max(3000,t.length*70));}
+  if(!st.voice.on||!('speechSynthesis' in window))return;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.pitch=who==='eli'?1.35:.85;u.rate=who==='eli'?1.05:.95;u.volume=st.voice.vol;speechSynthesis.speak(u);
+}
+window.__say=say;window.__hush=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();cap.textContent='';};
+const TIP={kill:'Take down his crew first. If anyone is left alive, they will shoot you before you can aim.',save:'Take every enemy down first. If one is left, he shoots the vehicle.',escape:'Take everyone down for an easy escape. If not, you will be chased.',puzzle:'Find the terminal at the end and hack the lock.',reach:'Run for the car. Jump between the roofs and keep moving.',clear:'Every guard has to go. Shoot with X, and jump when they fire.',knife:'Get close and use the knife, Z. Quietly.',boss:'This is it. Watch his attacks, jump the low ones, and keep shooting.'};
+window.__tip=n=>{const g=goalOf(n),ch=chapterOf(n);let t='Nova, it is me, Eli. '+WHY[ch][g]+'. '+TIP[g];
+  if(n%10===1&&ch===1)t='Nova, they took your gun, but the kunai hits hard. Press X. '+WHY[ch][g]+'.';
+  if(n%10===1&&ch===3)t='Rex fixed your gun, Nova! '+WHY[ch][g]+'.';say(t);};
+window.__card=()=>{const t=storyP.children[1]&&storyP.children[1].innerText;if(t)say(t,'narr');};
+/* hooks */
+const os=shoot;shoot=function(){const b=gunCd;os();if(gunCd>b)SFX[level.ch===1||level.ch===2?'kunai':'shoot']();};
+const oh=hurtHero;hurtHero=function(d){SFX.hurt();return oh(d);};
+const ob=spawnBlood;spawnBlood=function(...a){SFX.hit();return ob(...a);};
+const ol=loseLife;loseLife=function(p){ol(p);SFX.fail();say('Get up, Nova. Try again. I am right here.');};
+const on=nextLv;nextLv=function(){const b=STATE;on();if(STATE==='story'&&b!=='story')SFX.win();};
+const osw=Player.prototype.switchChar;Player.prototype.switchChar=function(){SFX.switch();return osw.call(this);};
+let alive=0,shots0=0,warned=false,cps=0,prevN=0;
+const ou=update;update=function(){
+  ou();if(STATE!=='playing'||!level)return;
+  const a=level.enemies.filter(e=>e.alive).length;if(a<alive&&level.enemies.length)SFX.die();alive=a;
+  if(foeShots.length>shots0)SFX[level.boss?'missile':'enemy']();shots0=foeShots.length;
+  const hp=mario.hp??200;if(hp<=60&&!warned){warned=true;say('Nova, you are hurt! Stay behind the roofs and breathe.');}if(hp>120)warned=false;
+  const c=level.cps.filter(x=>x.on).length;if(c>cps)say('Checkpoint saved. Nice one.');cps=c;
+  if(level.boss&&curLv!==prevN&&level.boss.alive){prevN=curLv;say('That is him! Watch for the missiles, and jump the low ones.');}
+};
+addEventListener('keydown',e=>{ac();if(e.repeat)return;if(e.code==='KeyZ')SFX.knife();if(/^(Space|KeyW|ArrowUp)$/.test(e.code)&&STATE==='playing')SFX.jump();if(e.code==='KeyM')toggle();},true);
+addEventListener('pointerdown',ac,true);
+const sp2=document.createElement('div');sp2.className='pq';sp2.style.zIndex=98;document.getElementById('wrap').appendChild(sp2);
+function paintSound(){sp2.innerHTML='<h2>SOUND</h2><p>Turn a channel on to change its volume.</p><div class="rows" style="flex-direction:column;align-items:stretch;width:min(420px,90%)"></div><div></div>';
+  const rows=sp2.children[2];
+  [['sfx','Game sounds (jump, shots, hits)'],['mus','Music'],['voice','Eli\u2019s voice']].forEach(([k,label])=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-direction:column;gap:6px;background:#1a1536;border:2px solid #39e6d0;border-radius:10px;padding:10px;text-align:left';
+    const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';top.innerHTML='<b>'+label+'</b>';
+    const b=document.createElement('button');b.textContent=st[k].on?'ON':'OFF';b.style.borderColor=st[k].on?'#39e6d0':'#ff4f8b';b.onclick=e=>{e.stopPropagation();st[k].on=!st[k].on;if(!st[k].on&&k==='voice')window.__hush();sv();paintSound();};top.appendChild(b);r.appendChild(top);
+    if(st[k].on){const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=100;sl.value=Math.round(st[k].vol*100);sl.oninput=()=>{st[k].vol=sl.value/100;apply();sv();if(k==='sfx')SFX.jump();};r.appendChild(sl);}
+    rows.appendChild(r);});
+  const done=document.createElement('button');done.textContent='Done';done.onclick=e=>{e.stopPropagation();sp2.style.display='none';};sp2.children[3].appendChild(done);}
+window.__sound=()=>{paintSound();sp2.style.display='flex';};
+function toggle(){const all=st.sfx.on||st.mus.on||st.voice.on;st.sfx.on=st.mus.on=st.voice.on=!all;if(all)window.__hush();sv();}
+const mb=document.createElement('button');mb.textContent='\u2699 Sound';mb.style.cssText='position:absolute;right:8px;bottom:8px;z-index:97;font:700 14px system-ui;padding:6px 10px;border-radius:8px;border:2px solid #39e6d0;background:#241d45;color:#fff;cursor:pointer';
+mb.onclick=e=>{e.stopPropagation();window.__sound();};document.getElementById('wrap').appendChild(mb);
+})();
+</script>
+<script>
+(function(){
+/* MISSION TYPES + FINALES: kill (first-person shot), save (truck/bus/car), escape (chase), puzzle (hack) */
+const F=window.__films,c=F.c,K=F.K,PAL=F.PAL;
+const TYPE=n=>n%10===0?'boss':['kill','save','escape','puzzle','kill','save','escape','puzzle','save'][n%10-1];
+const PL=['market','towers','orbit docks','furnaces','network'],PP=['market kids','tower workers','dock medics','furnace families','trapped users'];
+const TG=['Kingpin Voss','Razor Mina','Doc Venn','Big Halloran','Silk Raven','Captain Ash','Madame Quill','Tiger Okoro','Boss Lenz','Iron Jade'],tg=n=>TG[(n*3+Math.floor(n/10))%10];
+const WH=(n)=>{const ch=chapterOf(n),t=TYPE(n),v=(n*7+ch)%3,P=PL[ch],Q=PP[ch];
+  if(t==='boss')return WHY[ch].boss;
+  const T={kill:[ 'Take down '+tg(n)+' and his crew, then stop his getaway car','Hunt '+tg(n)+' through the '+P+' and shoot him before he reaches the street','Clear '+tg(n)+'\u2019s gang out of the '+P+', then cut off his escape' ],
+   save:[ 'Rescue the '+Q+' and drive them to safety','Find the '+Q+' hiding in the '+P+' and get them out alive','Break the '+Q+' out of the '+P+' and take them to the safe house' ],
+   escape:[ 'Get out of the '+P+' alive. Take everyone out and the escape is easy','Fight your way to the exit of the '+P+' before the alarm spreads','Make it across the rooftops of the '+P+' and out of the gang\u2019s sight' ],
+   puzzle:[ 'Reach the terminal in the '+P+' and hack the lock','Find the control room in the '+P+' and crack the door code','Get to the server in the '+P+' and unlock the gate' ]}[t];
+  return T[v];};
+for(let ch=0;ch<5;ch++){const o=WHY[ch];for(const t of ['clear','save','escape','puzzle'])Object.defineProperty(o,t,{get:()=>'',configurable:true});}
+const ALLY=['Tomas the vendor','Mara the mechanic','Dr. Oyelaran','Old Bao','Sana the pilot'],allies=[],P=(scenes,opts)=>new Promise(r=>F.play(scenes,()=>r(),opts));
+window.__type=TYPE;window.__wh=WH;
+/* vehicles */
+const wheel=(x,y,r,s)=>{c.fillStyle='#111';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#39e6d0';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(s)*r,y+Math.sin(s)*r);c.stroke();};
+function veh(t,x,y,col,s){
+  if(t==='moto'){wheel(x-24,y-10,10,s);wheel(x+24,y-10,10,s);K(x-22,y-26,46,8,col);K(x+14,y-36,6,12,'#ccc');F.man(x-2,y-22,40,'#ff7a2f','#241a30',1,0);}
+  else if(t==='bus'){K(x-80,y-56,160,44,col);for(let i=0;i<6;i++)K(x-70+i*25,y-48,16,14,'#9ff6ff');wheel(x-50,y-10,12,s);wheel(x+50,y-10,12,s);}
+  else if(t==='truck'){K(x-90,y-60,120,48,'#c9c9d4');K(x+30,y-46,50,34,col);K(x+50,y-42,22,14,'#9ff6ff');wheel(x-60,y-10,12,s);wheel(x,y-10,12,s);wheel(x+55,y-10,12,s);}
+  else{c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y,52,6,0,0,7);c.fill();K(x-44,y-27,88,18,col);K(x-44,y-27,88,4,'rgba(255,255,255,.35)');K(x-24,y-44,48,18,col);K(x-18,y-41,36,12,'#9ff6ff');K(x-1,y-41,2,12,col);
+   K(x+40,y-23,6,6,'#fff3a0');K(x-46,y-23,5,6,'#ff2244');c.shadowColor='#39e6d0';c.shadowBlur=10;K(x-36,y-10,72,2,'#39e6d0');c.shadowBlur=0;wheel(x-27,y-10,10,s);wheel(x+27,y-10,10,s);}
+}
+const boom=(x,y,p)=>{if(p<=0)return;c.fillStyle='rgba(255,'+(200-p*150)+',40,'+(1-p*.7)+')';c.beginPath();c.arc(x,y-30,20+p*90,0,7);c.fill();c.fillStyle='rgba(255,255,255,'+(1-p)+')';c.beginPath();c.arc(x,y-30,10+p*40,0,7);c.fill();};
+const col=['#d92d5b','#1fa58c','#ffd166','#8b5cf6'];
+const drive=(v,cap,ch,d=5,kids=0)=>({d,cap,a:(p,t)=>{F.city(ch,.15,p*260);F.gnd();veh(v,-120+p*1040,380,col[ch%4],t*14);for(let i=0;i<Math.min(kids,5);i++)F.kid(-130+p*1040+i*14-30,330,['#c96','#9c6','#69c'][i%3],0);}});
+const jump=(v,cap,ch)=>({d:5,cap,a:(p,t)=>{F.city(ch,.15,200);F.gnd();const vx=120+p*760;veh(v,vx,380,col[ch%4],t*14);
+  if(p<.4)F.hero(vx,380-(v==='moto'?36:44),50,1,0);else{const q=Math.min(1,(p-.4)/.25),hx=vx-q*160,hy=380-Math.sin(q*3.14)*80-(1-q)*44;F.hero(hx,Math.min(380,hy),60,1,q*9);}
+  if(p>.72)boom(vx+80,380,(p-.72)/.28);}});
+const stopped=(ch,nm)=>({d:5,cap:'The driver slumps. The car rolls to a stop. '+nm+' is finished.',a:(p,t)=>{F.city(ch,.15,p*60);F.gnd();const x=-100+Math.sin(Math.min(1,p*1.3)*1.57)*640;veh('car',x,380,'#d92d5b',t*14*(1-Math.min(1,p*1.3)));c.fillStyle='rgba(180,180,190,.5)';for(let i=0;i<5;i++)c.fillRect(x-70-i*16,330-((t*40+i*9)%30),14,14);F.hero(Math.min(300,40+p*400),380,64,1,t*7);}});
+const foot=(ch)=>({d:4,cap:'No ride this time. You continue on foot.',a:(p,t)=>{F.city(ch,.1,p*120);F.gnd();F.hero(140+p*500,380,64,1,t*7);}});
+const shotCar=(v,ch)=>({d:4,cap:'Someone shoots the vehicle... the people were not safe.',a:(p,t)=>{F.city(ch,.4,p*100);F.gnd();veh(v,-120+Math.min(p,.6)*1100,380,col[ch%4],t*14);if(p>.55&&p<.65){c.strokeStyle='#ff3355';c.lineWidth=3;c.beginPath();c.moveTo(780,200);c.lineTo(540,350);c.stroke();}if(p>.6)boom(540,380,(p-.6)/.4);}});
+const steal=(ch,nm)=>({d:4,cap:nm+' jumps into a car with his gunman and floors it!',a:(p,t)=>{F.city(ch,.3,60);F.gnd();F.man(300,380,64,'#8b1e45','#222',1,0);veh('car',500+p*400,380,'#d92d5b',t*20);F.hero(180,380,64);}});
+/* minigames */
+const mg=document.createElement('canvas');mg.width=800;mg.height=450;mg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:96;display:none;cursor:crosshair;background:#000;touch-action:none';document.getElementById('wrap').appendChild(mg);
+const g=mg.getContext('2d');let mx=400,my=225,mgKey={},mgClick=0;
+mg.onpointermove=e=>{const r=mg.getBoundingClientRect();mx=(e.clientX-r.left)*800/r.width;my=(e.clientY-r.top)*450/r.height;};
+mg.onpointerdown=e=>{mg.onpointermove(e);mgClick=1;};
+addEventListener('keydown',e=>{if(mg.style.display==='block'){mgKey[e.code]=1;e.stopImmediatePropagation();e.preventDefault();}},true);
+addEventListener('keyup',e=>{mgKey[e.code]=0;},true);
+window.__mgOn=()=>mg.style.display==='block';
+function run(title,hint,frame){return new Promise(res=>{mg.style.display='block';const t0=performance.now();let done=false;
+  (function f(now){if(done)return;const t=(now-t0)/1000,r=frame(t);g.fillStyle='#fff';g.font='bold 20px system-ui';g.textAlign='center';g.fillText(title,400,32);g.font='14px system-ui';g.fillText(hint,400,52);mgClick=0;
+    if(r!==undefined){done=true;setTimeout(()=>{mg.style.display='none';res(r);},700);}else requestAnimationFrame(f);})(t0);});}
+function aim(ch,nm,hot){let hit=false,cool=0,hx=0;return run('STOP '+nm.toUpperCase()+'! Move the mouse and click','Shoot the DRIVER to stop the car. You have 3 seconds',t=>{
+  const gr=g.createLinearGradient(0,0,0,450);gr.addColorStop(0,PAL[ch][0]);gr.addColorStop(1,PAL[ch][1]);g.fillStyle=gr;g.fillRect(0,0,800,450);
+  g.fillStyle='rgba(240,245,255,.8)';g.beginPath();g.arc(650,90,28,0,7);g.fill();
+  for(let i=0;i<9;i++){const bx=i*100-((t*60)%100);g.fillStyle='#161033';g.fillRect(bx,110+(i%3)*40,72,230);g.fillStyle=PAL[ch][2];for(let k=0;k<6;k++)g.fillRect(bx+10+(k%2)*30,125+(i%3)*40+k*32,8,5);}
+  g.fillStyle='#0e0a1f';g.fillRect(0,330,800,120);g.fillStyle='#39e6d0';g.fillRect(0,330,800,3);
+  const tx=hit?hx:80+t*250,ty=292+Math.sin(t*5)*(hit?0:6);if(!hit)hx=tx;
+  g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(tx,ty+22,90,10,0,0,7);g.fill();
+  const bg=g.createLinearGradient(0,ty-34,0,ty+12);bg.addColorStop(0,'#ff6a8d');bg.addColorStop(.35,'#d92d5b');bg.addColorStop(1,'#7d1736');g.fillStyle=bg;g.fillRect(tx-78,ty-32,156,42);
+  g.fillStyle='#b32050';g.fillRect(tx-44,ty-68,92,38);g.fillStyle='#7ee7f5';g.fillRect(tx-38,ty-62,80,26);g.fillStyle='#d92d5b';g.fillRect(tx-2,ty-64,4,32);
+  g.fillStyle='#fff3a0';g.fillRect(tx+72,ty-24,8,7);g.fillStyle='rgba(255,243,160,.25)';g.beginPath();g.moveTo(tx+80,ty-24);g.lineTo(tx+260,ty-50);g.lineTo(tx+260,ty+10);g.fill();
+  g.fillStyle='#ff2244';g.fillRect(tx-80,ty-24,6,7);g.shadowColor='#39e6d0';g.shadowBlur=14;g.fillStyle='#39e6d0';g.fillRect(tx-60,ty+10,120,3);g.shadowBlur=0;
+  const head=(x,y,mask)=>{g.fillStyle=mask?'#0b0b12':'#e8b38f';g.beginPath();g.arc(x,y,13,0,7);g.fill();if(mask){g.fillStyle='#ff2244';g.fillRect(x-8,y-3,16,3);}else{g.fillStyle='#14121f';g.fillRect(x-9,y-17,18,8);g.fillRect(x-4,y-4,12,4);g.fillStyle='#1d2a3d';g.fillRect(x-8,y-6,10,4);}};
+  head(tx-16,ty-50,true);head(tx+22,ty-50,false);
+  g.fillStyle='#111';[-46,46].forEach(o=>{g.beginPath();g.arc(tx+o,ty+10,17,0,7);g.fill();g.fillStyle='#39e6d0';g.beginPath();g.arc(tx+o,ty+10,6,0,7);g.fill();g.fillStyle='#111';});
+  if(hot&&t>.5){g.fillStyle='rgba(255,0,40,'+(.12+.1*Math.sin(t*30))+')';g.fillRect(0,0,800,450);g.fillStyle='#ff3355';g.font='bold 18px system-ui';g.textAlign='center';g.fillText('A GUNMAN YOU MISSED HAS YOU IN HIS SIGHTS!',400,90);}
+  if(hot&&t>.9){g.fillStyle='rgba(255,0,0,.8)';g.fillRect(0,0,800,450);g.fillStyle='#fff';g.font='bold 44px system-ui';g.textAlign='center';g.fillText('YOU WERE SHOT',400,240);return 'dead';}
+  if(mgClick&&cool<=0&&!hot){cool=20;if(Math.hypot(mx-(tx+22),my-(ty-50))<30)hit=true;g.fillStyle='rgba(255,255,255,.8)';g.fillRect(0,0,800,450);}cool--;
+  g.strokeStyle='#ff3355';g.lineWidth=2;g.beginPath();g.arc(mx,my,22,0,7);g.moveTo(mx-34,my);g.lineTo(mx+34,my);g.moveTo(mx,my-34);g.lineTo(mx,my+34);g.stroke();
+  g.fillStyle='#000';g.fillRect(250,420,300,10);g.fillStyle=t>2?'#ff3355':'#39e6d0';g.fillRect(250,420,300*Math.max(0,1-t/3),10);
+  if(hit){g.fillStyle='#39e6d0';g.font='bold 40px system-ui';g.textAlign='center';g.fillText('DRIVER DOWN!',400,240);return true;}
+  if(t>3||tx>880){g.fillStyle='#ff3355';g.font='bold 40px system-ui';g.textAlign='center';g.fillText(nm.toUpperCase()+' GOT AWAY',400,240);return false;}});}
+function chase(ch){let px=400,hp=3,sh=[],next=.5,lastT=0;return run('CHASE! Steer with A / D or the mouse','Dodge the shots until you are far away',t=>{
+  const dt=Math.min(.05,t-lastT);lastT=t;g.fillStyle=PAL[ch][1];g.fillRect(0,0,800,450);g.fillStyle=PAL[ch][0];g.fillRect(0,0,800,150);
+  g.fillStyle='#1a1630';g.beginPath();g.moveTo(340,150);g.lineTo(460,150);g.lineTo(800,450);g.lineTo(0,450);g.fill();
+  g.fillStyle='#ffd166';for(let i=0;i<8;i++){const z=((i/8+t*.8)%1),y=150+z*z*300,w=2+z*8;g.fillRect(400-w/2,y,w,10+z*30);}
+  if(mgKey.KeyA||mgKey.ArrowLeft)px-=380*dt;else if(mgKey.KeyD||mgKey.ArrowRight)px+=380*dt;else px+=(mx-px)*Math.min(1,dt*6);px=Math.max(240,Math.min(560,px));
+  next-=dt;if(next<=0){next=.55+Math.random()*.5;sh.push({x:[290,400,510][Math.floor(Math.random()*3)],z:0});}
+  for(const s of sh){s.z+=dt*.9;const y=150+s.z*s.z*270,w=6+s.z*30;g.fillStyle='#ff3355';g.fillRect(400+(s.x-400)*s.z-w/2,y,w,w*1.4);
+    if(s.z>.88&&!s.h&&Math.abs(s.x-px)<45){s.h=1;hp--;g.fillStyle='rgba(255,0,0,.5)';g.fillRect(0,0,800,450);}}
+  sh=sh.filter(s=>s.z<1);
+  K(px-34,380,68,34,'#d92d5b');K(px-28,386,14,8,'#ff2244');K(px+14,386,14,8,'#ff2244');K(px-20,366,40,16,'#9f2040');
+  g.fillStyle='#fff';g.font='14px system-ui';g.textAlign='left';g.fillText('Lives '+hp,12,80);g.fillStyle='#000';g.fillRect(250,420,300,10);g.fillStyle='#39e6d0';g.fillRect(250,420,300*Math.min(1,t/15),10);
+  if(hp<=0){g.textAlign='center';g.font='bold 40px system-ui';g.fillStyle='#ff3355';g.fillText('CAUGHT',400,240);return false;}
+  if(t>=15){g.textAlign='center';g.font='bold 40px system-ui';g.fillStyle='#39e6d0';g.fillText('LOST THEM',400,240);return true;}});}
+function hack(len){const seq=[...Array(len)].map(()=>Math.floor(Math.random()*4)),C=['#ff4f8b','#39e6d0','#ffd166','#7db4ff'];let inp=[],tries=3,show=0,lit=-1,phase='show',wait=0;
+  const ally=allies.length?allies[allies.length-1]:'Eli';
+  return run('HACK THE LOCK: '+ally+' is sending the code','Watch the pads, then repeat them. Click or press 1 to 4. Tries: 3',t=>{
+    g.fillStyle='#07101c';g.fillRect(0,0,800,450);
+    if(phase==='show'){if(t*1.4>show+.5){show+=1;}lit=Math.floor((t*1.4-wait)%1<.6?(t*1.4-wait):-1);const i=Math.floor(t*1.4-wait);if(i>=len){phase='in';inp=[];}else lit=(t*1.4-wait)%1<.7?seq[i]:-1;}
+    for(let i=0;i<4;i++){const x=170+i*130;g.fillStyle=(phase==='show'&&lit===i)?C[i]:'#1d2a3d';g.fillRect(x,150,110,110);g.strokeStyle=C[i];g.strokeRect(x,150,110,110);g.fillStyle='#fff';g.font='20px system-ui';g.fillText(i+1,x+55,215);}
+    if(phase==='in'){let pick=-1;for(let i=0;i<4;i++)if(mgKey['Digit'+(i+1)]){pick=i;mgKey['Digit'+(i+1)]=0;}
+      if(mgClick)for(let i=0;i<4;i++){const x=170+i*130;if(mx>x&&mx<x+110&&my>150&&my<260)pick=i;}
+      if(pick>=0){if(pick===seq[inp.length]){inp.push(pick);if(inp.length===len){g.fillStyle='#39e6d0';g.font='bold 40px system-ui';g.fillText('ACCESS GRANTED',400,340);return true;}}else{tries--;if(tries<=0){return false;}inp=[];phase='show';wait=t*1.4;}}
+      g.fillStyle='#fff';g.font='16px system-ui';g.fillText('Entered '+inp.length+' / '+len+'   Tries left '+tries,400,320);}
+    if(tries<=0)return false;});}
+/* finale per mission type */
+const VEHS=['car','moto','bus','truck'],rnd=a=>a[Math.floor(Math.random()*a.length)];
+async function finale(n){
+  const ch=chapterOf(n),T=TYPE(n),left=level.enemies.some(e=>e.alive),opts={say:true};
+  if(T==='kill'){const nm=tg(n);await P([steal(ch,nm)],opts);const res=await aim(ch,nm,left);if(res==='dead'){loseLife();return 'dead';}
+    if(!res){await P([{d:3,cap:nm+' got away. Try the mission again.',a:(p)=>{F.city(ch,.4,60);F.gnd();}}],opts);return false;}
+    await P([stopped(ch,nm),foot(ch)],opts);CLUES[(n-1)%10]=nm+' dropped a phone with a map of the next district.';return true;}
+  if(T==='save'){const k=1+(n*7)%8,v=k>6?'truck':k>3?'bus':'car';
+    if(left){await P([drive(v,'You load everyone into the '+v+'...',ch,3,k),shotCar(v,ch)],opts);return false;}
+    const who=ALLY[allies.length%5];await P([drive(v,k+' people climb into the '+v+'. You drive them to safety.',ch,5,k),drive(v,'You drop them off. '+who+' says thank you.',ch,4,0)],opts);
+    allies.push(who);const v2=rnd(VEHS.filter(x=>x!==v));await P([drive(v2,'You take a '+(v2==='moto'?'motorcycle':v2)+' for the next job.',ch,4),jump(v2,'You jump off. It blows.',ch)],opts);
+    CLUES[(n-1)%10]=who+' will remember this.';return true;}
+  if(T==='escape'){const v=rnd(['car','moto']);
+    if(!left){await P([drive(v,'Everyone is down. You take a '+(v==='moto'?'motorcycle':'car')+' and leave easily.',ch,5),jump(v,'You jump off before it blows.',ch)],opts);CLUES[(n-1)%10]='Nobody followed you.';return true;}
+    if(!await chase(ch)){await P([{d:3,cap:'They caught you. Try the mission again.',a:()=>{F.city(ch,.4,60);F.gnd();}}],opts);return false;}
+    await P([jump(v,'You lose them, jump off, and the vehicle blows.',ch)],opts);CLUES[(n-1)%10]='They are still looking for you.';return true;}
+  if(T==='puzzle'){if(!await hack(3+ch)){return false;}const a=allies.length?allies[allies.length-1]:'Eli';window.__say&&window.__say(a+' says: the lock is open. Go!','eli');CLUES[(n-1)%10]=a+' helped you open it.';return true;}
+  return true;
+}
+/* hook the level end */
+const prev=nextLv;let busy=false,pass=false;
+nextLv=function(){
+  if(pass){pass=false;prev();return;}
+  const n=curLv,T=TYPE(n);
+  if(T==='boss'||busy||STATE!=='playing'){if(T==='boss')prev();return;}
+    busy=true;finale(n).then(ok=>{busy=false;if(ok===true){pass=true;nextLv();}else if(ok===false){loadLv(curLv);STATE='playing';}});
+};
+const u9=update;update=function(){if(busy)return;u9();};
+})();
+</script>
+<script>
+/* DETAILED CHARACTERS: shading, boots, belts, faces, hair, neon rim light. Used by heroes, enemies and the films. */
+(function(){
+const mix=(h,f)=>{if(typeof h!=='string'||h[0]!=='#')return h;let x=h.length===4?'#'+[1,2,3].map(i=>h[i]+h[i]).join(''):h;const n=[1,3,5].map(i=>parseInt(x.substr(i,2),16));return 'rgb('+n.map(v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)))).join(',')+')';};
+window.__person=function(cx,x,y,h,dir,ph,o){
+  const coat=o.coat||'#555',hair=o.hair||'#222',trim=o.trim||'#39e6d0',skin=o.skin||'#e8b38f',s=Math.sin(ph)*5,R=(a,b,w,hh,col)=>{cx.fillStyle=col;cx.fillRect(a,b,w,hh);};
+  cx.save();cx.translate(x,y);cx.scale((dir<0?-1:1)*h/40,h/40);
+  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,0,15,3.5,0,0,7);cx.fill();
+  /* legs and boots */
+  R(-8+s,-14,7,11,'#2b3358');R(-8+s,-14,2,11,'#3a4575');R(2-s,-14,7,11,'#232a49');
+  R(-9+s,-4,10,4,'#12101c');R(1-s,-4,10,4,'#0c0b14');R(-9+s,-1,10,1.5,trim);R(1-s,-1,10,1.5,trim);
+  /* back arm, torso, belt */
+  R(5,-28,5,13,mix(coat,-.35));R(5,-17,5,3,'#14121f');
+  R(-10,-30,20,18,coat);R(-10,-30,6,18,mix(coat,.18));R(5,-30,5,18,mix(coat,-.28));
+  R(-10,-31,20,3,mix(coat,.3));R(-2,-30,1.5,18,mix(coat,-.4));R(-10,-16,20,3,'#14121f');R(-2,-16,5,3,'#ffd166');
+  cx.strokeStyle=trim;cx.globalAlpha=.55;cx.lineWidth=.8;cx.strokeRect(-10,-30,20,18);cx.globalAlpha=1;
+  /* front arm with glove */
+  R(-13,-28,5,13,mix(coat,.05));R(-13,-17,5,3,'#14121f');
+  /* head */
+  if(o.face===0){cx.fillStyle='#07070c';cx.beginPath();cx.arc(0,-37,8.5,0,7);cx.fill();cx.shadowColor='#ff2244';cx.shadowBlur=6;R(-4,-38,9,2,'#ff2244');cx.shadowBlur=0;R(-8,-33,16,5,'#0d0d14');}
+  else{R(-2,-33,4,4,mix(skin,-.2));cx.fillStyle=skin;cx.beginPath();cx.arc(0,-37,7.5,0,7);cx.fill();cx.fillStyle=mix(skin,-.2);cx.beginPath();cx.arc(3,-35,5,-.4,2);cx.fill();
+    R(1,-38,4,2.5,'#fff');R(3,-38,2,2.5,'#14121f');R(0,-40,6,1,'#14121f');R(2,-33,3,.8,'#7a3b2b');
+    R(-8,-45,16,6,hair);R(-9,-42,5,o.long?16:6,hair);R(2,-44,7,3,mix(hair,.2));
+    cx.shadowColor=trim;cx.shadowBlur=5;R(1,-40,8,2,trim);cx.shadowBlur=0;}
+  cx.restore();
+};
+human=function(x,y,h,f,fr_,o){window.__person(ctx,x+16,y+h,h,f,fr_===1?1.2:-1.2,o);};
+})();
+</script>
+<script>
+(function(){
+/* SAVE SLOTS (like a GTA save list), autosave after each mission, quit without saving, and the sound settings panel */
+const SLOT_KEY='pq_slots_v1';let slots=[null,null,null],curSlot=null;
+try{const x=JSON.parse(localStorage.getItem(SLOT_KEY));if(Array.isArray(x)&&x.length===3)slots=x;}catch{}
+const store=()=>{try{localStorage.setItem(SLOT_KEY,JSON.stringify(slots));}catch{}};
+const pct=d=>Math.min(100,Math.round(((d.lv-1)+(d.cp?0.5:0))/MAX_LV*100));
+window.__slotsAny=()=>slots.some(Boolean);
+function syncSlot(){if(curSlot===null||debugActive)return;const d=lg();if(d){slots[curSlot]={d,t:Date.now()};store();}}
+const sp=panel();sp.style.zIndex=97;
+function openSlots(mode){
+  sp.innerHTML='<h2></h2><p></p><div class="rows" style="flex-direction:column;width:min(620px,92%)"></div><div></div>';sp.children[0].textContent=mode==='new'?'NEW GAME: choose a slot':'LOAD GAME';
+  sp.children[1].textContent=mode==='new'?'A slot that already has a game will be overwritten.':'Pick a saved game.';
+  const rows=sp.children[2];
+  slots.forEach((s,i)=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;background:#1a1536;border:2px solid #39e6d0;border-radius:10px;padding:10px 14px;text-align:left';
+    const info=document.createElement('div');info.style.flex='1';
+    info.innerHTML=s?'<b>SLOT '+(i+1)+'</b>  <span style="color:#39e6d0">'+pct(s.d)+'% complete</span><br><span style="font-size:13px">Mission '+s.d.lv+': '+window.__wh(s.d.lv)+'</span><br><span style="font-size:12px;opacity:.7">Lives '+s.d.lives+'  |  '+new Date(s.t).toLocaleString()+'</span>':'<b>SLOT '+(i+1)+'</b><br><span style="opacity:.6">Empty</span>';
+    r.appendChild(info);
+    const b=document.createElement('button');b.textContent=mode==='new'?(s?'Overwrite':'Start here'):'Load';b.disabled=mode==='load'&&!s;if(b.disabled)b.style.opacity=.4;
+    b.onclick=e=>{e.stopPropagation();sp.style.display='none';curSlot=i;
+      if(mode==='new'){hideMenu();newGame();syncSlot();}
+      else{try{localStorage.setItem(SAVE_KEY,JSON.stringify(s.d));}catch{}const d=lg();if(d){hideMenu();contGame(d);}else{showMenu();}}};
+    r.appendChild(b);
+    if(s){const x=document.createElement('button');x.textContent='Delete';x.style.borderColor='#ff4f8b';x.onclick=e=>{e.stopPropagation();if(confirm&&false)return;slots[i]=null;store();openSlots(mode);};r.appendChild(x);}
+    rows.appendChild(r);});
+  const back=document.createElement('button');back.textContent='Back';back.onclick=e=>{e.stopPropagation();sp.style.display='none';showMenu();};sp.children[3].appendChild(back);
+  sp.style.display='flex';
+}
+window.__openSlots=openSlots;
+/* autosave after each mission, and save / quit controls in the pause menu */
+let lastAuto=0;
+const u5=update;update=function(){u5();if(STATE==='playing'&&mario&&!debugActive&&curLv!==lastAuto&&curSlot!==null){lastAuto=curLv;if(sg(curLv,mario.lives,null,unlockedMax,null,0)){syncSlot();flash={t:'AUTOSAVED: MISSION '+curLv,d:90};}}};
+const qs=saveAndQuit;saveAndQuit=function(){qs();syncSlot();};
+act.s=()=>{if(debugActive){return;}if(sg(curLv,mario.lives,cpX,unlockedMax,mario.power,mario.powerT)){syncSlot();flash={t:'GAME SAVED',d:90};}else flash={t:'SAVE FAILED',d:120};resumeGame();};
+act.x=()=>{const p=panel();fill(p,'Quit without saving?','Progress since your last save will be lost.',[['Yes, quit',()=>{p.remove();pauseP.style.display='none';STATE='menu';showMenu();}],['No, go back',()=>p.remove()]]);p.style.zIndex=99;};
+act.o=()=>window.__sound&&window.__sound();
+addEventListener('keydown',e=>{if(STATE!=='paused'||e.repeat)return;if(e.code==='KeyS')act.s();else if(e.code==='KeyX')act.x();else if(e.code==='KeyO')act.o();});
+})();
+</script>
+
+
+
+
+
+

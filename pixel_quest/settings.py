@@ -152,11 +152,11 @@ cyan    = (  0, 220, 220)
 
 
 chapters = [
-    ("Mushroom Kingdom", "Mario begins his quest through the bright Mushroom Kingdom. Bowser awaits!"),
-    ("Princess Castle", "After Bowser flees, Luigi joins the team. The princess is held in a castle prison."),
-    ("Deep Space", "Bowser's child attacks from space! Yoshi the dino joins the team."),
-    ("Lava Castle", "Bowser attacks from his lava fortress. He falls... but returns as a skeleton!"),
-    ("Shadow Realm", "Skeleton Bowser's last stand. Mario and team must end this forever!"),
+    ("Mushroom Kingdom", "Nova begins his quest through the bright Mushroom Kingdom. Crane awaits!"),
+    ("Imani Castle", "After Crane flees, Rex joins the team. Imani is held in a castle prison."),
+    ("Deep Space", "Crane's child attacks from space! Juno the dino joins the team."),
+    ("Lava Castle", "Crane attacks from his lava fortress. He falls... but returns as a skeleton!"),
+    ("Shadow Realm", "Skeleton Crane's last stand. Nova and team must end this forever!"),
 ]
 
 

@@ -1,4 +1,4 @@
-"""Hand-drawn sprites: hearts and the Princess / Luigi / Yoshi characters."""
+"""Hand-drawn sprites: hearts and the Imani / Rex / Juno characters."""
 import math
 import pygame
 from settings import (
@@ -46,7 +46,7 @@ def draw_princess(screen, x, y, frame=0):
 
 
 def draw_luigi(screen, x, y, facing=1, frame=0):
-    """Standalone Luigi sprite used by the Python companion system."""
+    """Standalone Rex sprite used by the Python companion system."""
     bob = 1 if frame else 0
     pygame.draw.ellipse(screen, (40, 40, 40), (x+2, y+33, 28, 6))
     draw_rect(screen, (30, 130, 50), x+5, y+17+bob, 22, 15)
@@ -64,7 +64,7 @@ def draw_luigi(screen, x, y, facing=1, frame=0):
 
 
 def draw_yoshi(screen, x, y, facing=1, frame=0):
-    """Simple animated Yoshi sprite for the standalone Python build."""
+    """Simple animated Juno sprite for the standalone Python build."""
     bob = 1 if frame else 0
     pygame.draw.ellipse(screen, (0, 0, 0), (x+2, y+34, 30, 5))
     pygame.draw.ellipse(screen, (50, 180, 80), (x+5, y+12+bob, 24, 24))

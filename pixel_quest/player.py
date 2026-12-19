@@ -1,4 +1,4 @@
-"""The player character (Mario): movement, jumping, dashing, punching and drawing."""
+"""The player character (Nova): movement, jumping, dashing, punching and drawing."""
 
 import pygame
 from settings import (
@@ -82,7 +82,7 @@ class Mario:
             )
 
     def press_jump(self):
-        """Start a jump. Mario has two jumps; landing gives both back (see update)."""
+        """Start a jump. Nova has two jumps; landing gives both back (see update)."""
         if self.jumps_left <= 0:
             return
         first_jump = self.jumps_left == 2
@@ -105,7 +105,7 @@ class Mario:
 
     def reset_for_respawn(self):
         """Forget everything that belongs to the previous life (the caller has already placed
-        Mario standing on the ground at the respawn point).
+        Nova standing on the ground at the respawn point).
 
         Without this, a death in mid-air could leave jumps_left at 0 or jump_held at True, and
         the first jump key press after the respawn would be ignored.
@@ -180,10 +180,10 @@ class Mario:
             spawn_dash_trail(self.rect.x, self.rect.y, self.facing)
 
     def _apply_fly_power(self):
-        """Fly power (same as the HTML game): no gravity. Mario rises while UP / SPACE / W is held, sinks while
+        """Fly power (same as the HTML game): no gravity. Nova rises while UP / SPACE / W is held, sinks while
         DOWN / S is held and hovers otherwise. Returns True while the power is active.
 
-        (It used to push up by 0.5 per frame while gravity pulled down by 0.75, so Mario never rose at all.)
+        (It used to push up by 0.5 per frame while gravity pulled down by 0.75, so Nova never rose at all.)
         """
         if self.power != "fly":
             return False

@@ -1,3 +1,4 @@
+import theme  # Pixel Quest look and features
 """Entry point. Run this file to play:  python main.py"""
 from game import Game
 

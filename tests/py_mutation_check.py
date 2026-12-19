@@ -1,6 +1,6 @@
 """Puts each fixed Python bug BACK into a copy of the source and verifies tests/scenarios.py notices.
 
-    python tests/py_mutation_check.py mario_game
+    python tests/py_mutation_check.py pixel_quest
 
 A bug counts as caught ONLY when scenarios.py really ran to its end and a check really failed.
 If the test cannot run at all (crash, timeout, broken copy) that is reported as NOT RUN and the script fails.
@@ -10,7 +10,7 @@ import subprocess, sys, os, shutil, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from mutation_common import classify, self_test
 
-SRC = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "mario_game")
+SRC = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "pixel_quest")
 ENV = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
 # (what the old bug was, file, text of the fixed code, the old buggy code)
 MUTANTS = [
