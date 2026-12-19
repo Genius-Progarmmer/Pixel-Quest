@@ -1,6 +1,6 @@
 # Pixel Quest
 
-**[Play the game online]([https://genius-progarmmer.github.io/Nova-Story-Game/](https://genius-progarmmer.github.io/Mario-Story-Game/))**
+**[Play the game online](https://genius-progarmmer.github.io/Mario-Story-Game/)**
 
 Pixel Quest is a 50-level platform game made by **Mehrsam**. Play it in your web browser, or download the project to run the separate Python desktop version.
 
